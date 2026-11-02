@@ -29,12 +29,12 @@ The owner has explicitly deferred agent behavior decisions. Stock reservation/de
 Voice, payments, shipping integrations, multiple messaging channels and complex CRM are outside the initial source-plan scope.
 
 ## UI acceptance criteria
-- Owner/admin screens are distinct; mock role switching must not be presented as authorization.
-- Owner setup and disconnected-state routing are demonstrable without a live account.
+- Owner/admin screens are distinct; role comes from server-verified database access, never a client switcher.
+- Real session routing sends unauthenticated visitors to `/auth-check`, owners to `/live` and admins to `/admin`; suspended owners see a suspension notice.
 - Catalogue supports form states for variants, prices, stock, visibility and photo selection.
-- Import flow shows upload, column mapping/validation preview, outcome and separate photo-upload step; accepted format details require agreement.
-- Sessions show conversation, status and takeover/resume UI; behavior remains a simulation.
+- Import flow shows upload, validation, outcome and a separate photo-upload step; accepted format details require agreement.
 - Support flow shows owner request, admin reply and status, with empty/loading/error states.
+- Unimplemented agent screens stay out of navigation until real data and actions exist.
 - Urdu changes interface copy, document language/direction and mirrored layout; identifiers/phone numbers remain readable.
 - Primary tasks are reachable on touch devices and desktop with keyboard support.
 - No false connected, delivered, saved or AI-success claims.
@@ -43,11 +43,13 @@ Voice, payments, shipping integrations, multiple messaging channels and complex 
 Subscription/usage limits, detailed admin account powers, initial credential delivery, password recovery, import conventions, product image constraints and all deferred agent rules.
 
 
-## Implementation status: first UI branch
-UI screens now exist with marked sample data: preview entry, shop setup, simulated connection/failure/disconnect, owner/admin shells, overview, catalogue variants/photos/import, policies, sessions, support and owner provisioning preview. Orders and follow-ups deliberately stop at review-only UI pending operational decisions.
-English/Urdu translations and server document direction are implemented. Mobile styles and list/detail navigation are implemented but device/browser acceptance is not complete. Keyboard/portal behavior uses Radix primitives and still needs end-to-end acceptance.
-No real login, notifications, tenant isolation, Meta, AI or Supabase. Preview records are in-memory, not durable. The locale cookie is real preference storage. Initial browser-local changes are not production persistence.
+## Implementation status: real account and dashboard flows
+The account flow and two dashboards are real. `/auth-check` signs in through Supabase, `/entry` resolves `current_access`, and `/live` (owner) and `/admin` (admin) redirect unauthenticated or wrong-role visitors. Owner pages cover overview, catalogue, support and settings; admin pages cover overview, owner provisioning and support, including shop suspend/reactivate. Overview metric cards and attention rows use RLS-scoped database records. The owner overview's Conversation activity and Recent conversations areas are visible sample placeholders, labelled “Sample” with an explanatory note, until WhatsApp and session data exist.
+English/Urdu translations and server document direction are implemented. Mobile styles and navigation are implemented but full device/browser acceptance is not complete. Keyboard/portal behavior uses Radix primitives and still needs end-to-end acceptance.
+Not implemented: WhatsApp, AI/conversation sessions, draft-order automation, follow-ups, notifications, password reset and MFA. AI sessions, draft orders and follow-ups appear as disabled “Coming soon” navigation items with no routes; no simulated counts stand in for them. The locale cookie is real preference storage; catalogue, support, policies, shop details and password changes persist in Supabase.
+
+Every writable form field is validated on the client with a schema and again on the server before it reaches the database; forms use `noValidate` and translated inline errors rather than browser bubbles. Phone and business-phone accept Pakistani mobile and landline numbers only, in local or `+92` form with spaces, dashes, dots or brackets, and store canonical `+92` values. Letters, wrong lengths and non-Pakistani country codes are rejected. `shops.business_phone` still lacks a database `CHECK` constraint because an existing hosted record is not canonical; new saves are normalized in the application. See the README's "Pending and not wired" section for the remaining list.
 
 
 ## Database foundation (2026-10-28)
-Supabase SQL architecture now exists in `supabase/migrations/`; see [database guide](supabase/README.md) for exact run order, table relationships, security, provisioning and verification. This supersedes planned-only database statements above: the schema is implemented and locally SQL-tested, but has not been applied to Supabase or wired to UI. Auth endpoints, WhatsApp, AI, sessions and operational order rules remain deferred. Dashboard records still use mock state.
+Supabase SQL architecture lives in `supabase/migrations/`; see [database guide](supabase/README.md) for exact run order, table relationships, security, provisioning and verification. The hosted development project has the schema and the account/catalogue/support/shop-policy/admin shop-status flows wired through RLS-scoped server clients. WhatsApp, AI, sessions, draft-order automation and operational order rules remain deferred; the owner overview labels its conversation activity and recent conversations as sample data, and deferred navigation items are disabled rather than backed by simulated routes.

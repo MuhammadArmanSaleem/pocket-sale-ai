@@ -18,8 +18,10 @@ Run from repository root. Supabase CLI runs timestamped filenames in this order 
 10. `migrations/20261029105959_add_variant_safely.sql` — owner-scoped variant creation with a per-product limit through the RPC.
 11. `migrations/20261029110014_enforce_variant_limit.sql` — applies the limit to direct inserts as well.
 12. `migrations/20261029110025_require_product_variant.sql` — rejects newly created products without variants at transaction end.
+13. `migrations/20261030193450_admin_shop_status.sql` — admin-only security-definer RPC to suspend or reactivate a shop without granting table updates.
+14. `migrations/20261031100000_support_ticket_number.sql` — immutable sequential support-ticket numbers, backfilled by creation order, plus sequence access for direct owner inserts.
 
-Do not run a later file first. These are one-time forward migrations, not repeatedly executable scripts. Create changes with `npx supabase migration new descriptive_name`; never edit applied migration history. These versions match the hosted migration history after connector-based deployment on 2026-10-29; the SQL contents and ordering are unchanged. Earlier local databases or other projects with the old timestamps have different migration history and must be reconciled deliberately before any migration push; do not blindly replay or reset them. No seed data or credentials are included.
+Do not run a later file first. These are one-time forward migrations, not repeatedly executable scripts. Create changes with `npx supabase migration new descriptive_name`; never edit applied migration history. These versions match the hosted migration history after connector-based deployment on 2026-10-29, the admin shop-status migration on 2026-10-31 and the support-ticket numbering migration on 2026-10-31; the SQL contents and ordering are unchanged. Earlier local databases or other projects with the old timestamps have different migration history and must be reconciled deliberately before any migration push; do not blindly replay or reset them. No seed data or credentials are included.
 
 ## Run locally
 
@@ -41,7 +43,7 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push --dry-run
 ```
 
-Review the plan and backup/restore arrangements before deliberately running `npx supabase db push`. The twelve migrations have been applied to project qeqfptszpsipnxcjgsxb; verify migration history before applying future changes. Local `config.toml` disables signup; migrations do not change hosted Auth settings. Never expose service-role/secret keys in the browser.
+Review the plan and backup/restore arrangements before deliberately running `npx supabase db push`. The fourteen migrations have been applied to project qeqfptszpsipnxcjgsxb; verify migration history before applying future changes. Local `config.toml` disables signup; migrations do not change hosted Auth settings. Never expose service-role/secret keys in the browser.
 
 ## Records and relationships
 
@@ -59,7 +61,7 @@ Review the plan and backup/restore arrangements before deliberately running `npx
 
 Child records carry `shop_id` and composite foreign keys so a variant, photo, order item or reply cannot reference another shop's parent. Variant combinations are unique per product after trimming and case-folding size/colour. Price must be positive; stock is a nonnegative integer. Money uses decimal columns. PKR is the current preview convention, not a finalized multi-currency design.
 
-An owner can manage only their active shop's catalogue, policies, drafts and support. They cannot change ownership, active state, author identity or admin membership. A disabled shop retains its own profile/shop directory read but loses catalogue/files/support access. Admin can read the owner directory and all support tickets, reply and change ticket status. Admin receives no general customer-order or catalogue access. Trusted server credentials bypass RLS and require separate server authorization.
+An owner can manage only their active shop's catalogue, policies, drafts and support. They cannot change ownership, active state, author identity or admin membership. A disabled shop retains its own profile/shop directory read but loses catalogue/files/support access. Admin can read the owner directory and all support tickets, reply and change ticket status. Admin can suspend or reactivate a shop through `set_shop_active`, a security-definer function that checks `private.is_admin()` and is the only shop-update path. Admin receives no general customer-order or catalogue access. Trusted server credentials bypass RLS and require separate server authorization.
 
 Owners hide products rather than hard-delete them. Unreferenced variants/images may be removed; draft-referenced variants are protected. Deleting a draft deletes its items. No account/shop deletion endpoint is defined. Product creation can use `create_product_with_variants`, which atomically creates a product and its variants and enforces a minimum variant count for that RPC. Direct table inserts are still allowed by existing grants, and edits and imports need their own transactional flows; import reconciliation remains unimplemented. `is_visible` is stored only; there is no buyer/public catalogue access yet.
 
@@ -82,21 +84,21 @@ The development owner page uploads a selected image using the owner's session, c
 
 Drafts do not reserve, deduct or validate available stock. Quantity may exceed available stock because confirmation rules are deferred. The later backend must derive trusted item snapshots/prices from catalogue data; current owner-editable snapshots are draft content, not financial records. No totals, payment, shipping or confirmation automation exists.
 
-Support messages are append-only. A successful admin reply sets the ticket to `waiting`; an owner reply sets it to `open`, including reopening a resolved ticket. Admin can mark a ticket `resolved`. The trigger makes reply and status change atomic and verifies author/role. Ticket creation plus first message must later use a transaction. These semantics follow the preview and can be revised in a new migration.
+Support messages are append-only. A successful admin reply sets the ticket to `waiting`; an owner reply sets it to `open`, including reopening a resolved ticket. Admin can mark a ticket `resolved`. The trigger makes reply and status change atomic and verifies author/role. `create_support_ticket` creates the ticket and first message in one transaction. Every ticket has a unique, immutable `ticket_number` assigned from a sequence; existing rows were numbered by creation order. These semantics follow the preview and can be revised in a new migration.
 
 ## Verification and limits
 
-`npm run test:db` applies every SQL file, in order, to fresh embedded PostgreSQL (PGlite) with minimal Auth/Storage test tables. It checks RLS, privileges, constraints, cross-shop access, role spoofing, support transitions, storage paths, suspended shops and unchanged stock after draft creation. CI runs it alongside existing application checks. Test identities are generated fixtures, never production records.
+`npm run test:db` applies every SQL file, in order, to fresh embedded PostgreSQL (PGlite) with minimal Auth/Storage test tables. It checks RLS, privileges, constraints, cross-shop access, role spoofing, support transitions, storage paths, suspended shops, admin shop-status authorization and unchanged stock after draft creation. CI runs it alongside existing application checks. Test identities are generated fixtures, never production records.
 
-This is not a hosted Supabase acceptance test: Auth issuance, PostgREST column grants, signed URLs, Storage uploads/content limits, Docker startup and concurrent writes still need end-to-end testing against a disposable Supabase project before wiring production UI. The hosted schema is deployed, but real Auth and browser acceptance remain pending. The root preview remains in-memory.
+This is not a hosted Supabase acceptance test: Auth issuance, PostgREST column grants, signed URLs, Storage uploads/content limits, Docker startup and concurrent writes still need end-to-end testing against a disposable Supabase project. The hosted schema is deployed and the account flows are wired, but real signed-in browser/device acceptance remains pending.
 
 References reviewed: [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Storage access](https://supabase.com/docs/guides/storage/security/access-control), [local migrations](https://supabase.com/docs/guides/local-development/overview), [changelog](https://supabase.com/changelog). Schema avoids optional extensions and user-editable JWT role claims.
 
 ## SSR authentication foundation (development only)
 
-Copy `.env.example` to `.env.local` and set the project's public URL and publishable key. Do not commit `.env.local` or put secret/service-role keys in public variables. `/auth-check` signs in via Supabase Auth; `/entry` verifies roles before routing to the development workspace. Next.js proxy refreshes session cookies.
+Copy `.env.example` to `.env.local` and set the project's public URL and publishable key. Do not commit `.env.local` or put secret/service-role keys in public variables. `/auth-check` signs in via Supabase Auth; `/entry` verifies roles before routing to `/live` (owner) or `/admin` (admin). Next.js proxy refreshes session cookies. Each dashboard layout and page independently checks access before loading data.
 
-Before production: disable hosted public signup, provision trusted users, implement server-verified roles and account status, replace preview entry, add rate limits, MFA and reset flows, and test real authenticated sessions and tenant isolation. No migrations are applied by the SSR client setup.
+Before production: disable hosted public signup, provision trusted users, add rate limits, MFA and reset flows, test real authenticated sessions and tenant isolation across browsers/devices, and review the security advisor warnings. The current role and shop-status checks are server-verified and RLS-scoped, but no browser/device acceptance has been recorded for the dashboards.
 
 ## Password change (work in progress)
 

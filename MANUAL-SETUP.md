@@ -100,11 +100,13 @@ The dev Vercel preview points to the selected Supabase project, not an isolated 
 ## 5. Test the real pages
 
 1. Open the latest **dev** deployment in Vercel. The root page opens the real account flow; you can also go directly to `/auth-check`.
-2. Sign in with the **app admin email and password created in step 3**. A working admin account should reach `/admin`.
-3. In the admin page, create a test owner and shop. The form asks for an initial password; share it securely with the test owner. It does not email an invitation. If the form says creation needs review, **do not retry**; inspect Auth Users and shop records first because the identity may have been created even if the response failed.
-4. Sign out, sign in as the test owner, and check `/live`: add a product with a variant, refresh the page, and check that it remains. Test support and the password change page too.
+2. Sign in with the **app admin email and password created in step 3**. A working admin account should reach `/admin` with the platform overview, owner directory and support inbox.
+3. In `/admin/owners`, create a test owner and shop. The form asks for an initial password; share it securely with the test owner. It does not email an invitation. If the form says creation needs review, **do not retry**; inspect Auth Users and shop records first because the identity may have been created even if the response failed.
+4. Check the new shop appears in the owner directory, open its support filter, then use **Suspend** and **Reactivate** to confirm the status changes and the owner is blocked while suspended.
+5. Sign out, sign in as the test owner, and check `/live`: add a product with a variant, hide and show it, refresh the page, and confirm the overview counts and recent-product list change. Check `/live/catalogue`, `/live/support`, and `/live/settings` (shop details, policies and password).
+6. Switch to Urdu and reload: the document and sidebar should mirror to RTL while IDs and phone numbers remain readable. Repeat key checks at a mobile width.
 
-The real catalogue supports a limited CSV/XLSX import; inspect the catalogue before retrying an interrupted import. The development photo upload flow lacks deletion and orphan reconciliation. Successful tests on `/live` do not mean WhatsApp, AI, password reset, MFA or distributed rate limiting are complete. Hosted photo upload, tenant-isolation, import, browser/mobile and Urdu RTL tests remain required.
+The real catalogue supports a limited CSV/XLSX import; inspect the catalogue before retrying an interrupted import. The development photo upload flow lacks deletion and orphan reconciliation. Successful tests on `/live` do not mean WhatsApp, AI, draft orders, password reset, MFA or distributed rate limiting are complete. Hosted photo upload, tenant-isolation, import, browser/mobile and Urdu RTL tests remain required.
 
 ## Common issues
 

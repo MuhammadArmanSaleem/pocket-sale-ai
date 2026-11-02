@@ -1,40 +1,112 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ArrowRight, ClipboardList, LifeBuoy, Plus, Store, Users } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Heading } from "@/components/shared";
 import { getAccountAccess } from "@/lib/supabase/access";
-import { listAdminShops, ownerDisplayName } from "@/lib/supabase/admin-directory";
-import * as yup from "yup";
-import { listAdminSupportTickets } from "@/lib/supabase/admin-support";
-import { AdminSupportControls } from "./support-controls";
-import { ProvisionForm } from "./provision-form";
-import { AccountHeader } from "@/components/account-header";
+import { getAdminOverview } from "@/lib/supabase/overview";
 
 export const dynamic = "force-dynamic";
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ shop?: string }> }) {
-  const { shop } = await searchParams;
-  if (shop && !yup.string().uuid().isValidSync(shop)) redirect("/admin");
-  const t = await getTranslations(); const access = await getAccountAccess();
+
+type AdminMetricKey = "shops" | "activeShops" | "openQueries" | "resolvedQueries";
+
+export default async function AdminOverviewPage() {
+  const access = await getAccountAccess();
   if (!access) redirect("/auth-check");
-  if (access.role !== "admin") return <main className="p-6"><p>{t("adminAccessRequired")}</p></main>;
-  const [tickets, shops] = await Promise.all([listAdminSupportTickets(shop), listAdminShops()]);
-  return <><AccountHeader role="admin" /><main className="mx-auto grid max-w-3xl gap-6 p-6"><h1>{t("adminWorkspace")}</h1>
-    <Link href="/account">{t("changeLogin")}</Link>
-    <ProvisionForm />
-    <section className="surface grid gap-3 p-6"><h2>{t("owners")}</h2>
-      {shops.length === 0 && <p>{t("noResults")}</p>}
-      {shops.map(item => <article key={item.id} className="grid gap-1 border-t pt-3"><h3>{item.name}</h3>
-        <p>{t("owner")}: {ownerDisplayName(item.profiles)}</p>
-        <p>{t("phone")}: <bdi>{item.business_phone || "—"}</bdi></p>
-        <p>{t(item.is_active ? "shopActive" : "shopSuspended")}</p>
-        <Link className="underline" href={`/admin?shop=${item.id}#support`}>{t("viewShopSupport")}</Link>
-      </article>)}
-      <p>{t("adminListLimit")}</p>
-    </section>
-    <h2 id="support">{t("supportTitle")}</h2>
-    {shop && <Link href="/admin#support">{t("viewAll")}</Link>}
-    {tickets.length === 0 && <p>{t("noResults")}</p>}
-    {tickets.map(ticket => <section key={ticket.id} className="surface grid gap-3 p-6"><h2>{ticket.subject}</h2><p><bdi>{ticket.shop_id}</bdi> · {ticket.status}</p>
-      {ticket.support_messages.slice().sort((a,b) => a.created_at.localeCompare(b.created_at)).map(message => <p key={message.id}><strong>{message.author_role}: </strong>{message.body}</p>)}
-      <AdminSupportControls ticketId={ticket.id} /></section>)}
-  </main></>;
+  if (access.role !== "admin") redirect("/entry");
+  const t = await getTranslations();
+  const overview = await getAdminOverview();
+  const metrics: Array<{ key: AdminMetricKey; value: number }> = [
+    { key: "shops", value: overview.shops.total },
+    { key: "activeShops", value: overview.shops.active },
+    { key: "openQueries", value: overview.tickets.open + overview.tickets.waiting },
+    { key: "resolvedQueries", value: overview.tickets.resolved },
+  ];
+  return (
+    <>
+      <Heading
+        title={t("adminTitle")}
+        subtitle={t("adminSub")}
+        action={<Button asChild><Link href="/admin/owners"><Plus />{t("provisionOwnerTitle")}</Link></Button>}
+      />
+      <div className="metric-grid">
+        {metrics.map((metric) => (
+          <div className="surface p-5" key={metric.key}>
+            <div className="text-xs text-muted-foreground">{t(metric.key)}</div>
+            <div className="stat-value">{metric.value}</div>
+          </div>
+        ))}
+      </div>
+      <div className="workspace-grid">
+        <section className="surface overflow-hidden" aria-labelledby="admin-open-queries">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b p-5">
+            <h2 id="admin-open-queries">{t("openQueries")}</h2>
+            <Badge variant="secondary">{overview.tickets.open + overview.tickets.waiting}</Badge>
+          </div>
+          {overview.openTickets.length === 0 ? <p className="p-5">{t("noSupportTickets")}</p> : overview.openTickets.map((ticket) => (
+            <Link key={ticket.id} href={`/admin/support?shop=${ticket.shopId}`} className="info-row hover:bg-muted">
+              <div className="icon-tile"><LifeBuoy /></div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm">{ticket.subject}</h2>
+                <p className="text-xs">{ticket.shopName || "—"}</p>
+              </div>
+              <ArrowRight className="size-4 text-muted-foreground rtl:rotate-180" />
+            </Link>
+          ))}
+          <div className="border-t p-3">
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/support">{t("viewAll")}<ArrowRight className="rtl:rotate-180" /></Link>
+            </Button>
+          </div>
+        </section>
+        <section className="surface" aria-labelledby="admin-attention">
+          <div className="border-b p-5"><h2 id="admin-attention">{t("attention")}</h2></div>
+          <Link href="/admin/support" className="info-row hover:bg-muted">
+            <div className="icon-tile"><LifeBuoy /></div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm">{t("openQueriesCount", { count: overview.tickets.open })}</h2>
+              <p className="text-xs">{t("openQueriesRealSub")}</p>
+            </div>
+            <ArrowRight className="size-4 text-muted-foreground rtl:rotate-180" />
+          </Link>
+          <Link href="/admin/support" className="info-row hover:bg-muted">
+            <div className="icon-tile"><ClipboardList /></div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm">{t("waitingOwnerCount", { count: overview.tickets.waiting })}</h2>
+              <p className="text-xs">{t("waitingOwnerSub")}</p>
+            </div>
+            <ArrowRight className="size-4 text-muted-foreground rtl:rotate-180" />
+          </Link>
+          <Link href="/admin/owners" className="info-row hover:bg-muted">
+            <div className="icon-tile"><Store /></div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm">{t("suspendedShopsCount", { count: overview.shops.suspended })}</h2>
+              <p className="text-xs">{t("suspendedShopsSub")}</p>
+            </div>
+            <ArrowRight className="size-4 text-muted-foreground rtl:rotate-180" />
+          </Link>
+        </section>
+      </div>
+      <section className="surface mt-6" aria-labelledby="admin-recent-shops">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b p-5">
+          <h2 id="admin-recent-shops">{t("recentShops")}</h2>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/admin/owners">{t("viewAll")}<ArrowRight className="rtl:rotate-180" /></Link>
+          </Button>
+        </div>
+        {overview.recentShops.length === 0 ? <p className="p-5">{t("noRecentShops")}</p> : overview.recentShops.map((shop) => (
+          <Link key={shop.id} href={`/admin/support?shop=${shop.id}`} className="info-row hover:bg-muted">
+            <div className="icon-tile"><Users /></div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm">{shop.name}</h2>
+              <p className="text-xs">{shop.ownerName}{shop.phone ? ` · ${shop.phone}` : ""}</p>
+            </div>
+            <span className="status-pill">{t(shop.active ? "shopActive" : "shopSuspended")}</span>
+          </Link>
+        ))}
+      </section>
+    </>
+  );
 }

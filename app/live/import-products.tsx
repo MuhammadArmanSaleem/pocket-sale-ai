@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImportDialog } from "@/features/catalogue/import-dialog";
 import { prepareLiveImport, saveLiveImport } from "@/lib/import-batch";
@@ -24,13 +25,15 @@ export function ImportProducts() {
     } catch { setStatus("partial"); }
     finally { setPending(false); }
   }
-  return <section className="surface grid gap-3 p-6">
-    <h2>{t("importTitle")}</h2><p>{t("liveImportHint")}</p>
-    <Button type="button" variant="outline" disabled={pending || status === "partial"} onClick={() => setOpen(true)}>{t("importTitle")}</Button>
-    {pending && <p role="status">{t("liveImportPending")}</p>}
-    {status === "invalid" && <p role="alert">{t("liveImportInvalid")}</p>}
-    {status === "success" && <p role="status">{t("liveImportSuccess", { count })}</p>}
-    {status === "partial" && <p role="alert">{t("liveImportPartial", { count })}</p>}
-    <ImportDialog open={open} setOpen={setOpen} onImport={(products) => { void submit(products); }} />
-  </section>;
+  return <div className="grid gap-2">
+    <Button type="button" variant="outline" disabled={pending || status === "partial"} onClick={() => setOpen(true)}>
+      <Upload />
+      {t("importProducts")}
+    </Button>
+    {pending && <p role="status" className="text-xs">{t("liveImportPending")}</p>}
+    {status === "invalid" && <p role="alert" className="text-xs">{t("liveImportInvalid")}</p>}
+    {status === "success" && <p role="status" className="text-xs">{t("liveImportSuccess", { count })}</p>}
+    {status === "partial" && <p role="alert" className="text-xs">{t("liveImportPartial", { count })}</p>}
+    <ImportDialog open={open} setOpen={setOpen} hint={t("liveImportHint")} onImport={(products) => { void submit(products); }} />
+  </div>;
 }

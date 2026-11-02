@@ -12,6 +12,7 @@
     "lib/pagination.ts",
     "lib/provision-owner.ts",
     "lib/numbers.ts",
+    "lib/phone.ts",
     "lib/validation.ts",
     "lib/import.ts",
     "lib/import-batch.ts",

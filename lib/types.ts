@@ -51,7 +51,7 @@ export interface Ticket {
   id: string;
   shopId: string;
   subject: string;
-  status: "open" | "waiting" | "resolved";
+  status: TicketStatus;
   messages: SupportMessage[];
 }
 export interface Session {
@@ -78,6 +78,23 @@ export interface NavigationItem {
     | "owners"
     | "settings";
 }
+
+export type DashboardNavigationIcon =
+  | "overview"
+  | "catalogue"
+  | "sessions"
+  | "orders"
+  | "followups"
+  | "support"
+  | "settings"
+  | "owners";
+
+export interface DashboardNavigationItem {
+  href: string;
+  labelKey: DashboardNavigationIcon;
+  icon: DashboardNavigationIcon;
+  disabled?: boolean;
+}
 export interface CatalogueProps {
   policies: ShopPolicies;
   setPolicies: (policies: ShopPolicies) => void;
@@ -95,6 +112,7 @@ export interface ImportDialogProps {
   open: boolean;
   setOpen: (v: boolean) => void;
   onImport: (v: Product[]) => void;
+  hint?: string;
 }
 export interface SupportProps {
   shopFilter: string | null;
@@ -161,6 +179,83 @@ export type AccountAccess =
   | { role: "suspended" }
   | { role: "unprovisioned" };
 
+// Returned by the sign-in server action so the client can navigate itself.
+// Throwing redirect() through Formik logs a false "unhandled error" warning.
+export type SignInResult = { ok: true } | { ok: false };
+
+export interface OwnerProductSummary {
+  id: string;
+  name: string;
+  category: string;
+  visible: boolean;
+  updatedAt: string;
+  variantCount: number;
+  lowStockCount: number;
+}
+
+export interface OwnerOverview {
+  products: { total: number; visible: number; hidden: number };
+  variants: { total: number; lowStock: number };
+  support: { open: number; waiting: number };
+  lowStockLimit: number;
+  recentProducts: OwnerProductSummary[];
+}
+
+export type TicketStatus = "open" | "waiting" | "resolved";
+
+export interface SupportMessageSummary {
+  id: string;
+  body: string;
+  authorRole: Role;
+  createdAt: string;
+}
+
+export interface SupportTicketSummary {
+  id: string;
+  ticketNumber: number;
+  shopId: string | null;
+  subject: string;
+  status: TicketStatus;
+  messages: SupportMessageSummary[];
+}
+
+export interface AdminSupportTicketView extends SupportTicketSummary {
+  shopName: string;
+}
+
+export interface AdminShopSummary {
+  id: string;
+  name: string;
+  ownerName: string;
+  phone: string;
+  active: boolean;
+}
+
+export interface AdminShopDirectoryEntry extends AdminShopSummary {
+  queryCount: number;
+}
+
+export interface AdminTicketSummary {
+  id: string;
+  subject: string;
+  status: TicketStatus;
+  shopId: string;
+  shopName: string;
+  createdAt: string;
+}
+
+export interface AdminOverview {
+  shops: { total: number; active: number; suspended: number };
+  tickets: { open: number; waiting: number; resolved: number };
+  recentShops: AdminShopSummary[];
+  openTickets: AdminTicketSummary[];
+}
+
+export interface ShopDetails {
+  name: string;
+  phone: string;
+}
+
 export interface ProductCreateInput {
   name: string;
   category: string;
@@ -169,11 +264,41 @@ export interface ProductCreateInput {
   variants: Array<{ size: string; colour: string; price: number; stock: number }>;
 }
 export type ProductCreateResult = { ok: true } | { ok: false };
+export type SupportCreateResult = { ok: true; ticketId: string } | { ok: false };
 export interface RealProductSummary {
   id: string;
   name: string;
   category: string;
   is_visible: boolean;
+}
+
+export type CatalogueStatus = "all" | "active" | "hidden" | "low";
+
+export interface CatalogueProductPhoto {
+  id: string;
+  object_name: string;
+  sort_order: number;
+  url: string | null;
+}
+
+export interface CatalogueProductVariant {
+  id: string;
+  size: string;
+  colour: string;
+  unit_price: number;
+  stock_quantity: number;
+  updated_at: string;
+}
+
+export interface CatalogueProduct {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  updated_at: string;
+  is_visible: boolean;
+  product_variants: CatalogueProductVariant[];
+  photos: CatalogueProductPhoto[];
 }
 
 export interface ShopPolicyInput {

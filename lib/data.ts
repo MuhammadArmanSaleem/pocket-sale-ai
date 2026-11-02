@@ -8,7 +8,7 @@ import {
   Users,
   Settings,
 } from "lucide-react";
-import type { NavigationItem, Product, Session, Shop, Ticket } from "./types";
+import type { CatalogueStatus, DashboardNavigationItem, NavigationItem, Product, Session, Shop, Ticket } from "./types";
 export const languageOptions = [
   { value: "en", label: "English" },
   { value: "ur", label: "اردو" },
@@ -27,7 +27,21 @@ export const adminNavigation: NavigationItem[] = [
   { page: "owners", icon: "owners" },
   { page: "support", icon: "support" },
 ];
-export const productFilters = ["all", "active", "hidden", "low"] as const;
+export const ownerDashboardNavigation: DashboardNavigationItem[] = [
+  { href: "/live", labelKey: "overview", icon: "overview" },
+  { href: "/live/catalogue", labelKey: "catalogue", icon: "catalogue" },
+  { href: "/live/sessions", labelKey: "sessions", icon: "sessions", disabled: true },
+  { href: "/live/orders", labelKey: "orders", icon: "orders", disabled: true },
+  { href: "/live/followups", labelKey: "followups", icon: "followups", disabled: true },
+  { href: "/live/support", labelKey: "support", icon: "support" },
+  { href: "/live/settings", labelKey: "settings", icon: "settings" },
+];
+export const adminDashboardNavigation: DashboardNavigationItem[] = [
+  { href: "/admin", labelKey: "overview", icon: "overview" },
+  { href: "/admin/owners", labelKey: "owners", icon: "owners" },
+  { href: "/admin/support", labelKey: "support", icon: "support" },
+];
+export const productFilters: readonly CatalogueStatus[] = ["all", "active", "hidden", "low"];
 export const ticketStatuses = ["open", "waiting", "resolved"] as const;
 export const roleOptions = ["owner", "admin"] as const;
 export const previewProducts: Product[] = [
@@ -219,6 +233,12 @@ export const adminMetricKeys = [
   "connectedShops",
   "openQueries",
   "resolvedQueries",
+] as const;
+export const ownerOverviewMetrics = [
+  { key: "activeProducts", captionKey: "activeProductsCaption" },
+  { key: "hiddenProducts", captionKey: "hiddenProductsCaption" },
+  { key: "lowStockVariants", captionKey: "lowStockVariantsCaption" },
+  { key: "openQueries", captionKey: "openQueriesCaption" },
 ] as const;
 export const activityBars = [
   { day: "mon", count: 8 },

@@ -10,9 +10,9 @@ import { newVariant } from "@/lib/data";
 import { variantAddSchema } from "@/lib/validation";
 import { addVariantAction } from "./actions";
 
-export function AddVariantForm({ productId, variantCount }: { productId: string; variantCount: number }) {
+export function AddVariantForm({ productId, variantCount, startOpen = false }: { productId: string; variantCount: number; startOpen?: boolean }) {
   const t = useTranslations(); const router = useRouter();
-  const [open, setOpen] = useState(false); const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(startOpen); const [failed, setFailed] = useState(false);
   const form = useFormik({ initialValues: { productId, ...newVariant }, validationSchema: variantAddSchema, onSubmit: async (value, helpers) => {
     setFailed(false); const result = await addVariantAction(value);
     if (!result.ok) { setFailed(true); return; }

@@ -1,10 +1,9 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useFormik } from "formik";
-import { loginSchema, previewOwnerSchema } from "@/lib/validation";
+import { useState, useTransition, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { getShopData } from "@/lib/supabase/services";
+import { Brand } from "@/components/brand";
 import {
   Package,
   MessagesSquare,
@@ -92,6 +91,18 @@ export function Workspace() {
   const [ownerDialog, setOwnerDialog] = useState(false);
   const [query, setQuery] = useState("");
   const [orderId, setOrderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    getShopData().then((data) => {
+      if (data.shop) {
+        setShops((items) => items.map((s) => (s.id === data.shop?.id ? data.shop! : s)));
+        setShopName(data.shop.name);
+      }
+      if (data.products.length > 0) setProducts(data.products);
+      if (data.tickets.length > 0) setTickets(data.tickets);
+    }).catch(() => {});
+  }, []);
+
   const navigation = role === "admin" ? adminNavigation : ownerNavigation;
   function go(p: Page) {
     setPage(p);
@@ -107,19 +118,6 @@ export function Workspace() {
     setStage("login");
     setNotice("");
   }
-  const login = useFormik({
-    initialValues: { email: "owner@example.com", password: "preview-only" },
-    validationSchema: loginSchema,
-    onSubmit: () => setStage(role === "admin" ? "workspace" : "setup"),
-  });
-  const ownerForm = useFormik({
-    initialValues: { shopName: "", ownerName: "", email: "", password: "" },
-    validationSchema: previewOwnerSchema,
-    onSubmit: (values, helpers) => {
-      setShops(s => [...s, { id: crypto.randomUUID(), name: values.shopName.trim(), owner: values.ownerName.trim(), email: values.email.trim(), connected: false }]);
-      helpers.resetForm(); setOwnerDialog(false); setNotice(t("ownerCreated"));
-    },
-  });
   const nav = <Nav items={navigation} current={page} go={go} />;
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
@@ -161,7 +159,6 @@ export function Workspace() {
               <Badge variant="secondary" className="mb-6">
                 {t("demo")}
               </Badge>
-              <div className="mb-5"><Link href="/entry" className="font-semibold underline">{t("openRealAccount")}</Link></div>
               <h1 className="text-4xl leading-tight md:text-5xl">
                 {t("tagline")}
               </h1>
@@ -211,33 +208,25 @@ export function Workspace() {
               {stage === "login" ? (
                 <form
                   className="grid gap-5"
-                  noValidate
-                  onSubmit={login.handleSubmit}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setStage(role === "admin" ? "workspace" : "setup");
+                  }}
                 >
                   <Field
                     label={t("email")}
                     type="email"
                     required
-                    name="email"
-                    autoComplete="username"
-                    value={login.values.email}
-                    onChange={login.handleChange}
-                    onBlur={login.handleBlur}
-                    aria-invalid={Boolean(login.touched.email && login.errors.email)}
+                    autoComplete="off"
+                    defaultValue="owner@example.com"
                   />
-                  {login.touched.email && login.errors.email && <p role="alert">{t("invalidEmail")}</p>}
                   <Field
                     label={t("password")}
                     type="password"
                     required
-                    name="password"
-                    autoComplete="current-password"
-                    value={login.values.password}
-                    onChange={login.handleChange}
-                    onBlur={login.handleBlur}
-                    aria-invalid={Boolean(login.touched.password && login.errors.password)}
+                    autoComplete="off"
+                    defaultValue="preview-only"
                   />
-                  {login.touched.password && login.errors.password && <p role="alert">{t("requiredPassword")}</p>}
                   <Button className="min-h-12">
                     {t("login")}
                     <ArrowRight className="rtl:rotate-180" />
@@ -777,7 +766,7 @@ export function Workspace() {
           </div>
         </SheetContent>
       </Sheet>
-      <Dialog open={ownerDialog} onOpenChange={(open) => { if (!open) ownerForm.resetForm(); setOwnerDialog(open); }}>
+      <Dialog open={ownerDialog} onOpenChange={setOwnerDialog}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>{t("createOwner")}</DialogTitle>
@@ -785,32 +774,38 @@ export function Workspace() {
           </DialogHeader>
           <form
             className="grid gap-4"
-            noValidate
-            onSubmit={ownerForm.handleSubmit}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              setShops((s) => [
+                ...s,
+                {
+                  id: crypto.randomUUID(),
+                  name: String(f.get("shop")),
+                  owner: String(f.get("owner")),
+                  email: String(f.get("email")),
+                  connected: false,
+                },
+              ]);
+              setOwnerDialog(false);
+              setNotice(t("ownerCreated"));
+            }}
           >
-            <Field label={t("shopName")} name="shopName" value={ownerForm.values.shopName} onChange={ownerForm.handleChange} onBlur={ownerForm.handleBlur} aria-invalid={!!(ownerForm.touched.shopName && ownerForm.errors.shopName)} aria-describedby={ownerForm.touched.shopName && ownerForm.errors.shopName ? "preview-shop-error" : undefined} />
-            {ownerForm.touched.shopName && ownerForm.errors.shopName && <p id="preview-shop-error" role="alert">{t("ownerShopError")}</p>}
-            <Field label={t("ownerName")} name="ownerName" value={ownerForm.values.ownerName} onChange={ownerForm.handleChange} onBlur={ownerForm.handleBlur} aria-invalid={!!(ownerForm.touched.ownerName && ownerForm.errors.ownerName)} aria-describedby={ownerForm.touched.ownerName && ownerForm.errors.ownerName ? "preview-owner-error" : undefined} />
-            {ownerForm.touched.ownerName && ownerForm.errors.ownerName && <p id="preview-owner-error" role="alert">{t("ownerNameError")}</p>}
-            <Field label={t("email")} name="email" type="email" value={ownerForm.values.email} onChange={ownerForm.handleChange} onBlur={ownerForm.handleBlur} aria-invalid={!!(ownerForm.touched.email && ownerForm.errors.email)} aria-describedby={ownerForm.touched.email && ownerForm.errors.email ? "preview-email-error" : undefined} />
-            {ownerForm.touched.email && ownerForm.errors.email && <p id="preview-email-error" role="alert">{t("ownerEmailError")}</p>}
+            <Field label={t("shopName")} name="shop" required />
+            <Field label={t("ownerName")} name="owner" required />
+            <Field label={t("email")} name="email" type="email" required />
             <Field
               label={t("temporaryPassword")}
-              name="password"
               type="password"
+              minLength={8}
+              required
               autoComplete="off"
-              value={ownerForm.values.password}
-              onChange={ownerForm.handleChange}
-              onBlur={ownerForm.handleBlur}
-              aria-invalid={!!(ownerForm.touched.password && ownerForm.errors.password)}
-              aria-describedby={ownerForm.touched.password && ownerForm.errors.password ? "preview-password-error" : undefined}
             />
-            {ownerForm.touched.password && ownerForm.errors.password && <p id="preview-password-error" role="alert">{t("ownerPasswordError")}</p>}
             <div className="form-actions">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => { ownerForm.resetForm(); setOwnerDialog(false); }}
+                onClick={() => setOwnerDialog(false)}
               >
                 {t("cancel")}
               </Button>
@@ -833,18 +828,6 @@ export function Workspace() {
           <Button onClick={() => setOrderId(null)}>{t("close")}</Button>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-function Brand() {
-  return (
-    <div className="flex items-center gap-2.5 font-semibold tracking-tight">
-      <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-        <Leaf className="size-5" />
-      </span>
-      <span className="text-lg">
-        PocketSales <span className="text-primary">AI</span>
-      </span>
     </div>
   );
 }

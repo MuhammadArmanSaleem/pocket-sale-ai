@@ -1,5 +1,6 @@
 import "server-only";
-import { CATALOGUE_PAGE_SIZE, MAX_CATALOGUE_PAGE, PRODUCT_IMAGE_BUCKET, PRODUCT_IMAGE_URL_SECONDS } from "../constants";
+import { CATALOGUE_PAGE_SIZE, LOW_STOCK_THRESHOLD, MAX_CATALOGUE_PAGE, PRODUCT_IMAGE_BUCKET, PRODUCT_IMAGE_URL_SECONDS } from "../constants";
+import type { CatalogueStatus } from "../types";
 import { createClient } from "./server";
 import { getAccountAccess } from "./access";
 import { parseCatalogueSearch } from "../pagination";
@@ -24,17 +25,26 @@ export async function createProduct(input: unknown): Promise<string> {
   return data;
 }
 
-export async function listProducts(page: number, search = "") {
+export async function listProducts(page: number, search = "", status: CatalogueStatus = "all") {
   if (!Number.isInteger(page) || page < 1 || page > MAX_CATALOGUE_PAGE) throw new Error("Invalid page");
   const offset = (page - 1) * CATALOGUE_PAGE_SIZE;
   const access = await getAccountAccess();
   if (!access || access.role !== "owner") throw new Error("Access denied");
   const client = await createClient();
   if (parseCatalogueSearch(search) !== search) throw new Error("Invalid search");
-  let query = client.from("products")
-    .select("id,name,category,description,updated_at,is_visible,product_variants(id,size,colour,unit_price,stock_quantity,updated_at),product_images(id,object_name,sort_order)")
-    .eq("shop_id", access.shopId);
+  const variantColumns = "product_variants(id,size,colour,unit_price,stock_quantity,updated_at)";
+  const images = "product_images(id,object_name,sort_order)";
+  let query = status === "low"
+    ? client.from("products")
+      .select(`id,name,category,description,updated_at,is_visible,low:product_variants!inner(id),${variantColumns},${images}`)
+      .eq("shop_id", access.shopId)
+      .lte("low.stock_quantity", LOW_STOCK_THRESHOLD)
+    : client.from("products")
+      .select(`id,name,category,description,updated_at,is_visible,${variantColumns},${images}`)
+      .eq("shop_id", access.shopId);
   if (search) query = query.ilike("name", `%${search}%`);
+  if (status === "active") query = query.eq("is_visible", true);
+  if (status === "hidden") query = query.eq("is_visible", false);
   const { data, error } = await query
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -44,7 +54,20 @@ export async function listProducts(page: number, search = "") {
   const paths = items.flatMap(product => product.product_images.map(photo => photo.object_name));
   const signed = paths.length ? await client.storage.from(PRODUCT_IMAGE_BUCKET).createSignedUrls(paths, PRODUCT_IMAGE_URL_SECONDS) : null;
   const urls = new Map((signed?.data ?? []).filter(item => item.path && item.signedUrl).map(item => [item.path, item.signedUrl]));
-  return { items: items.map(product => ({ ...product, photos: product.product_images.slice().sort((a, b) => a.sort_order - b.sort_order).map(photo => ({ ...photo, url: urls.get(photo.object_name) ?? null })) })), hasNext: data.length > CATALOGUE_PAGE_SIZE && page < MAX_CATALOGUE_PAGE, photoError: Boolean(signed?.error) };
+  return {
+    items: items.map(product => ({
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      description: product.description,
+      updated_at: product.updated_at,
+      is_visible: product.is_visible,
+      product_variants: product.product_variants,
+      photos: product.product_images.slice().sort((a, b) => a.sort_order - b.sort_order).map(photo => ({ ...photo, url: urls.get(photo.object_name) ?? null })),
+    })),
+    hasNext: data.length > CATALOGUE_PAGE_SIZE && page < MAX_CATALOGUE_PAGE,
+    photoError: Boolean(signed?.error),
+  };
 }
 
 export async function setProductVisibility(input: unknown): Promise<void> {

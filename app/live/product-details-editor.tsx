@@ -8,16 +8,17 @@ import { Button } from "@/components/ui/button";
 import { productDetailsSchema } from "@/lib/validation";
 import { updateProductDetailsAction } from "./actions";
 
-export function ProductDetailsEditor(props: { productId: string; version: string; name: string; category: string; description: string }) {
+export function ProductDetailsEditor(props: { productId: string; version: string; name: string; category: string; description: string; startOpen?: boolean }) {
+  const { startOpen = false, ...values } = props;
   const t = useTranslations(); const router = useRouter();
-  const [open, setOpen] = useState(false); const [failed, setFailed] = useState(false);
-  const form = useFormik({ initialValues: props, enableReinitialize: false, validationSchema: productDetailsSchema, onSubmit: async (value) => {
+  const [open, setOpen] = useState(startOpen); const [failed, setFailed] = useState(false);
+  const form = useFormik({ initialValues: values, enableReinitialize: false, validationSchema: productDetailsSchema, onSubmit: async (value) => {
     setFailed(false);
     const result = await updateProductDetailsAction(value);
     if (!result.ok) { setFailed(true); return; }
     setOpen(false); router.refresh();
   }});
-  if (!open) return <Button type="button" variant="outline" onClick={() => { form.resetForm({ values: props }); setFailed(false); setOpen(true); }}>{t("edit")}</Button>;
+  if (!open) return <Button type="button" variant="outline" onClick={() => { form.resetForm({ values }); setFailed(false); setOpen(true); }}>{t("edit")}</Button>;
   return <form noValidate onSubmit={form.handleSubmit} className="grid gap-3 rounded-lg border p-4">
     <p>{t("productEditHint")}</p>
     <Field label={t("name")} name="name" value={form.values.name} onChange={form.handleChange} onBlur={form.handleBlur} />

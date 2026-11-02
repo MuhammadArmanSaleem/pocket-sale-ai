@@ -1,5 +1,6 @@
 import * as yup from "yup";
 import { MIN_NEW_PASSWORD_LENGTH, MAX_PASSWORD_BYTES, MAX_PRODUCT_VARIANTS } from "./constants";
+import { isPakistanPhone, normalizePakistanPhone } from "./phone";
 
 // Login checks format and presence only. Password policy applies at creation,
 // while authentication must be performed by the server.
@@ -52,14 +53,28 @@ export const passwordChangeSchema = yup.object({
   confirmPassword: yup.string().required().oneOf([yup.ref("newPassword")]),
 }).noUnknown();
 
+const pakistanPhoneSchema = yup.string().trim().required()
+  .test("pakistan-phone", "Invalid Pakistani phone number", value => value === undefined || isPakistanPhone(value))
+  .transform(value => normalizePakistanPhone(value) ?? value);
+
 export const ownerProvisionSchema = yup.object({
   email: yup.string().trim().email().max(254).required(),
   password: yup.string().required().min(MIN_NEW_PASSWORD_LENGTH).test("bytes", "Password too long", value => value === undefined || new TextEncoder().encode(value).length <= MAX_PASSWORD_BYTES),
   ownerName: yup.string().trim().max(120).required(),
   shopName: yup.string().trim().max(160).required(),
-  phone: yup.string().trim().matches(/^\+?[0-9]{7,15}$/).required(),
+  phone: pakistanPhoneSchema,
 }).noUnknown();
 export const previewOwnerSchema = ownerProvisionSchema.pick(["email", "password", "ownerName", "shopName"]);
+
+export const shopDetailsSchema = yup.object({
+  name: yup.string().trim().max(160).required().test("nonblank", "Required", value => Boolean(value?.trim())),
+  phone: pakistanPhoneSchema,
+}).noUnknown();
+
+export const adminShopStatusSchema = yup.object({
+  shopId: yup.string().uuid().required(),
+  active: yup.boolean().strict().required(),
+}).noUnknown();
 
 export const productVisibilitySchema = yup.object({
   productId: yup.string().uuid().required(),

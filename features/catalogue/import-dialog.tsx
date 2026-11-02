@@ -16,7 +16,7 @@ import { IMPORT_HEADERS, MAX_IMPORT_BYTES } from "@/lib/constants";
 import type { Product, ImportDialogProps } from "@/lib/types";
 import { parseImportRows } from "@/lib/import";
 import { readSpreadsheet } from "@/lib/spreadsheet";
-export function ImportDialog({ open, setOpen, onImport }: ImportDialogProps) {
+export function ImportDialog({ open, setOpen, onImport, hint }: ImportDialogProps) {
   const t = useTranslations();
   const generation = useRef(0);
   function resetAndClose() {
@@ -44,6 +44,7 @@ export function ImportDialog({ open, setOpen, onImport }: ImportDialogProps) {
         <DialogHeader>
           <DialogTitle>{t("importTitle")}</DialogTitle>
           <DialogDescription>{t("importHint")}</DialogDescription>
+          {hint && <p className="text-xs">{hint}</p>}
         </DialogHeader>
         <Button
           variant="outline"

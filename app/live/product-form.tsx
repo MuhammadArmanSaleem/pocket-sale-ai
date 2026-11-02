@@ -12,7 +12,7 @@ import { newVariant } from "@/lib/data";
 import { findDuplicateVariant } from "@/lib/variants";
 import { createProductAction } from "./actions";
 
-export function ProductForm() {
+export function ProductForm({ onSaved }: { onSaved?: () => void } = {}) {
   const t = useTranslations();
   const router = useRouter();
   const [status, setStatus] = useState<"error" | "success" | null>(null);
@@ -28,11 +28,12 @@ export function ProductForm() {
       setRowIds(["initial"]);
       setStatus("success");
       router.refresh();
+      onSaved?.();
     },
   });
   const duplicate = findDuplicateVariant(form.values.variants);
-  return <FormikProvider value={form}><form onSubmit={form.handleSubmit} className="surface grid gap-4 p-6" noValidate>
-    <h2>{t("addProduct")}</h2>
+  return <FormikProvider value={form}><form onSubmit={form.handleSubmit} className={onSaved ? "grid gap-4" : "surface grid gap-4 p-6"} noValidate>
+    {!onSaved && <h2>{t("addProduct")}</h2>}
     <Field label={t("name")} name="name" value={form.values.name} onChange={form.handleChange} onBlur={form.handleBlur} aria-invalid={Boolean(form.touched.name && form.errors.name)} />
     <Field label={t("category")} name="category" value={form.values.category} onChange={form.handleChange} onBlur={form.handleBlur} />
     <Field label={t("description")} name="description" value={form.values.description} onChange={form.handleChange} onBlur={form.handleBlur} />

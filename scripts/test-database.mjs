@@ -39,6 +39,7 @@ try {
  await denied(`select public.provision_owner_records('${id(5)}','New owner','New shop','123')`);
  await denied(`select public.create_support_ticket('${id(11)}','No','No')`);
  await denied(`select public.create_product_with_variants('${id(11)}','Test','','',true,'[]')`);
+ await denied(`select public.set_shop_active('${id(11)}', false)`);
  await login(4);
  await eq('select count(*)::int as value from public.current_access()', 0);
  await login(1);
@@ -67,6 +68,7 @@ try {
  await eq(`with changed as (update public.products set name='Intrusion' where id='${id(22)}' returning id) select count(*)::int as value from changed`,0);
  await denied(`update public.shops set owner_user_id='${id(2)}' where id='${id(11)}'`);
  await denied(`update public.shops set is_active=false where id='${id(11)}'`);
+ await denied(`select public.set_shop_active('${id(11)}', false)`);
  await denied(`insert into private.admin_users(user_id) values('${id(1)}')`);
  await denied(`select public.provision_owner_records('${id(5)}','New owner','New shop','123')`);
  await denied(`insert into public.product_variants(shop_id,product_id,size,colour,unit_price,stock_quantity) values('${id(11)}','${id(22)}','S','Red',100,1)`);
@@ -104,7 +106,10 @@ try {
  await eq(`select count(*)::int as value from public.support_tickets where subject='Invalid ticket'`,0);
  await db.exec(`select public.create_support_ticket('${id(11)}','Atomic support','First message')`);
  await eq(`select count(*)::int as value from public.support_messages where body='First message'`,1);
+ await eq(`select ticket_number as value from public.support_tickets where subject='Atomic support'`,1);
  await db.exec(`insert into public.support_tickets(shop_id,subject) values('${id(11)}','Help');`);
+ await eq(`select ticket_number as value from public.support_tickets where subject='Help'`,2);
+ await eq('select count(distinct ticket_number)::int as value from public.support_tickets',2);
  const ticket=(await db.query("select id from public.support_tickets where subject='Help'")).rows[0].id;
  await denied(`insert into public.support_messages(shop_id,ticket_id,author_role,body) values('${id(11)}','${ticket}','admin','Forged')`);
  await eq(`with changed as (update public.support_tickets set status='resolved' returning id) select count(*)::int as value from changed`,0);
@@ -126,6 +131,11 @@ try {
  await eq('select count(*)::int as value from public.support_tickets',2);
  await db.exec(`insert into public.support_messages(shop_id,ticket_id,author_role,body) values('${id(11)}','${ticket}','admin','Reply')`);
  await eq(`select status as value from public.support_tickets where id='${ticket}'`,'waiting');
+ await db.exec(`select public.set_shop_active('${id(11)}', false)`);
+ await eq(`select case when is_active then 1 else 0 end as value from public.shops where id='${id(11)}'`,0);
+ await db.exec(`select public.set_shop_active('${id(11)}', true)`);
+ await eq(`select case when is_active then 1 else 0 end as value from public.shops where id='${id(11)}'`,1);
+ await denied(`select public.set_shop_active('${id(99)}', false)`);
  await login(1);
  await db.exec(`insert into public.support_messages(shop_id,ticket_id,author_role,body) values('${id(11)}','${ticket}','owner','Follow up')`);
  await eq(`select status as value from public.support_tickets where id='${ticket}'`,'open');

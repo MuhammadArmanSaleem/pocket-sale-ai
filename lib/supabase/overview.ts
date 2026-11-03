@@ -4,11 +4,18 @@ import type {
   AdminOverview,
   AdminShopSummary,
   AdminTicketSummary,
+  ConversationActivityPoint,
+  ConversationSummary,
   OwnerOverview,
   OwnerProductSummary,
 } from "../types";
 import { getAccountAccess } from "./access";
 import { ownerDisplayName } from "./admin-directory";
+import {
+  conversationSelectColumns,
+  parseConversation,
+  parseConversationActivity,
+} from "./conversations";
 import { asRow, isTicketStatus, readBoolean, readList, readNumber, readText } from "./rows";
 import { createClient } from "./server";
 
@@ -76,7 +83,7 @@ export async function getOwnerOverview(): Promise<OwnerOverview> {
   if (!access || access.role !== "owner") throw new Error("Access denied");
   const shopId = access.shopId;
   const client = await createClient();
-  const [productRows, visibleRows, variantRows, lowStockRows, openRows, waitingRows, recent] = await Promise.all([
+  const [productRows, visibleRows, variantRows, lowStockRows, openRows, waitingRows, recent, conversationRows, openConversationRows, recentConversations, activityRows] = await Promise.all([
     client.from("products").select("id", { count: "exact", head: true }).eq("shop_id", shopId),
     client.from("products").select("id", { count: "exact", head: true }).eq("shop_id", shopId).eq("is_visible", true),
     client.from("product_variants").select("id", { count: "exact", head: true }).eq("shop_id", shopId),
@@ -84,8 +91,12 @@ export async function getOwnerOverview(): Promise<OwnerOverview> {
     client.from("support_tickets").select("id", { count: "exact", head: true }).eq("shop_id", shopId).eq("status", "open"),
     client.from("support_tickets").select("id", { count: "exact", head: true }).eq("shop_id", shopId).eq("status", "waiting"),
     client.from("products").select("id,name,category,is_visible,updated_at,product_variants(stock_quantity)").eq("shop_id", shopId).order("created_at", { ascending: false }).limit(5),
+    client.from("conversations").select("id", { count: "exact", head: true }).eq("shop_id", shopId),
+    client.from("conversations").select("id", { count: "exact", head: true }).eq("shop_id", shopId).eq("status", "open"),
+    client.from("conversations").select(conversationSelectColumns).eq("shop_id", shopId).order("last_message_at", { ascending: false }).limit(5),
+    client.rpc("owner_conversation_activity", { target_shop: shopId }),
   ]);
-  if (productRows.error || visibleRows.error || variantRows.error || lowStockRows.error || openRows.error || waitingRows.error || recent.error) {
+  if (productRows.error || visibleRows.error || variantRows.error || lowStockRows.error || openRows.error || waitingRows.error || recent.error || conversationRows.error || openConversationRows.error || recentConversations.error || activityRows.error) {
     throw new Error("Unable to load the dashboard");
   }
   const totalProducts = readCount(productRows.count);
@@ -94,6 +105,20 @@ export async function getOwnerOverview(): Promise<OwnerOverview> {
     products: { total: totalProducts, visible: visibleProducts, hidden: totalProducts - visibleProducts },
     variants: { total: readCount(variantRows.count), lowStock: readCount(lowStockRows.count) },
     support: { open: readCount(openRows.count), waiting: readCount(waitingRows.count) },
+    conversations: {
+      total: readCount(conversationRows.count),
+      open: readCount(openConversationRows.count),
+      activity: Array.isArray(activityRows.data)
+        ? (activityRows.data as unknown[])
+          .map(parseConversationActivity)
+          .filter((point): point is ConversationActivityPoint => point !== null)
+        : [],
+      recent: Array.isArray(recentConversations.data)
+        ? (recentConversations.data as unknown[])
+          .map(parseConversation)
+          .filter((conversation): conversation is ConversationSummary => conversation !== null)
+        : [],
+    },
     lowStockLimit: LOW_STOCK_THRESHOLD,
     recentProducts: Array.isArray(recent.data)
       ? recent.data.map(parseOwnerProduct).filter((product): product is OwnerProductSummary => product !== null)

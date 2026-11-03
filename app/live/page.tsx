@@ -2,10 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight, LifeBuoy, Package, Plus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/shared";
-import { activityBars, ownerOverviewMetrics, previewSessions } from "@/lib/data";
+import { conversationDisplayName, conversationInitials, conversationLastMessage } from "@/lib/conversation-format";
+import { ownerOverviewMetrics, weekdayKeys } from "@/lib/data";
 import { getAccountAccess } from "@/lib/supabase/access";
 import { getOwnerOverview } from "@/lib/supabase/overview";
 
@@ -23,6 +23,14 @@ export default async function OwnerOverviewPage() {
     lowStockVariants: overview.variants.lowStock,
     openQueries: overview.support.open + overview.support.waiting,
   };
+  const activityByDay = new Map(overview.conversations.activity.map((point) => [point.day, point.count]));
+  const today = new Date();
+  const activity = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - (6 - index)));
+    const key = date.toISOString().slice(0, 10);
+    return { key, day: weekdayKeys[date.getUTCDay()], count: activityByDay.get(key) ?? 0 };
+  });
+  const maxActivity = Math.max(1, ...activity.map((point) => point.count));
   return (
     <>
       <Heading
@@ -45,21 +53,20 @@ export default async function OwnerOverviewPage() {
         <section className="surface overflow-hidden" aria-labelledby="activity-title">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b p-5">
             <h2 id="activity-title">{t("activity")}</h2>
-            <Badge variant="secondary">{t("sample")}</Badge>
           </div>
           <div className="p-6">
-            <div className="flex h-48 items-end gap-3 border-b" aria-label={`${t("activity")} — ${t("week")}`}>
-              {activityBars.map((bar) => (
-                <div key={bar.day} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-3">
+            <div className="flex h-48 items-end gap-3 border-b" aria-label={t("activity")}>
+              {activity.map((bar, index) => (
+                <div key={bar.key} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-3">
                   <div
-                    className={`w-full rounded-t-md ${bar.day === "sun" ? "bg-primary" : "bg-primary/20"}`}
-                    style={{ height: `${bar.count * 4}px` }}
+                    className={`w-full rounded-t-md ${index === activity.length - 1 ? "bg-primary" : "bg-primary/20"}`}
+                    style={{ height: bar.count === 0 ? "2px" : `${Math.max(8, Math.round((bar.count / maxActivity) * 160))}px` }}
                   />
                   <span className="pb-2 text-xs text-muted-foreground">{t(bar.day)}</span>
                 </div>
               ))}
             </div>
-            <p className="mt-5 text-xs">{t("activitySampleHint")}</p>
+            <p className="mt-5 text-xs">{t("activityRealHint")}</p>
           </div>
         </section>
         <section className="surface" aria-labelledby="attention-title">
@@ -94,26 +101,32 @@ export default async function OwnerOverviewPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b p-5">
           <div>
             <h2 id="recent-conversations-title">{t("recent")}</h2>
-            <p className="mt-1 text-xs">{t("recentConversationsSampleHint")}</p>
+            <p className="mt-1 text-xs">{t("recentConversationsHint")}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">{t("sample")}</Badge>
-            <Button type="button" variant="ghost" size="sm" disabled>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/live/sessions">
               {t("viewAll")}
               <ArrowRight className="rtl:rotate-180" />
-            </Button>
-          </div>
+            </Link>
+          </Button>
         </div>
-        {previewSessions.map((session) => (
-          <div key={session.id} className="info-row">
-            <div className="icon-tile">{session.initials}</div>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-sm">{session.name}</h2>
-              <p className="text-xs">{t(session.intent)}</p>
+        {overview.conversations.recent.length === 0 ? (
+          <p className="p-6 text-sm text-muted-foreground">{t("noRecentConversations")}</p>
+        ) : (
+          overview.conversations.recent.map((conversation) => (
+            <div key={conversation.id} className="info-row">
+              <div className="icon-tile">{conversationInitials(conversation)}</div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm">{conversationDisplayName(conversation)}</h2>
+                <p className="truncate text-xs">
+                  {conversationLastMessage(conversation) ||
+                    t(conversation.intent === "other" ? "intentOther" : conversation.intent)}
+                </p>
+              </div>
+              <span className="status-pill">{t(conversation.handling)}</span>
             </div>
-            <span className="status-pill">{t(session.mode)}</span>
-          </div>
-        ))}
+          ))
+        )}
       </section>
     </>
   );

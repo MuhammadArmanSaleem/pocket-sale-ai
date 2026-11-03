@@ -364,5 +364,24 @@ const en = {
   supportInvalid:
     "Add a subject and a message. Use up to 200 characters for the subject and 3,000 for the message.",
   supportReplySent: "Reply sent.",
+  conversationOpen: "Open",
+  conversationClosed: "Closed",
+  allHandling: "All handling",
+  handling: "Handling",
+  intentOther: "General enquiry",
+  customerPhone: "Phone",
+  systemMessage: "System",
+  noConversations: "No conversations yet.",
+  noConversationsSub:
+    "Conversations received through the WhatsApp ingestion contract will appear here.",
+  noRecentConversations:
+    "No conversations yet. Messages received by your shop will appear here.",
+  selectConversation: "Select a conversation to read and reply.",
+  conversationSearch: "Search by customer or phone…",
+  conversationInvalid: "Write a reply of up to 4,000 characters.",
+  conversationReplySent: "Reply added. This conversation is now seller-handled.",
+  takeOverFailed: "The conversation could not be taken over. Try again.",
+  activityRealHint: "Messages received in the last seven days.",
+  recentConversationsHint: "Latest conversations across your shop.",
 };
 export default en;

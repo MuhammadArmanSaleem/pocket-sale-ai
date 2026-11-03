@@ -38,3 +38,9 @@ export const MAX_CATALOGUE_PAGE = 10000;
 export const MAX_CATALOGUE_SEARCH_LENGTH = 100;
 // Provisional attention threshold for the dashboard; not a stock policy.
 export const LOW_STOCK_THRESHOLD = 5;
+
+export const MAX_CONVERSATION_MESSAGE_LENGTH = 4000;
+export const MAX_CONVERSATION_CUSTOMER_NAME = 200;
+export const MAX_EXTERNAL_MESSAGE_ID = 200;
+export const CONVERSATION_PAGE_SIZE = 50;
+export const CONVERSATION_ACTIVITY_DAYS = 7;

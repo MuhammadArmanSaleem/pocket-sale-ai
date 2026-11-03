@@ -358,5 +358,24 @@ const ur: Record<keyof typeof en, string> = {
   supportInvalid:
     "عنوان اور پیغام شامل کریں۔ عنوان زیادہ سے زیادہ 200 اور پیغام 3,000 حروف کا ہو سکتا ہے۔",
   supportReplySent: "جواب بھیج دیا گیا۔",
+  conversationOpen: "کھلی",
+  conversationClosed: "بند",
+  allHandling: "تمام طریقے",
+  handling: "انتظام",
+  intentOther: "عمومی سوال",
+  customerPhone: "فون",
+  systemMessage: "نظام",
+  noConversations: "ابھی کوئی گفتگو نہیں۔",
+  noConversationsSub:
+    "واٹس ایپ کے ذریعے موصول ہونے والی گفتگو یہاں نظر آئے گی۔",
+  noRecentConversations:
+    "ابھی کوئی گفتگو نہیں۔ آپ کی دکان کو موصول ہونے والے پیغامات یہاں نظر آئیں گے۔",
+  selectConversation: "پڑھنے اور جواب دینے کے لیے گفتگو منتخب کریں۔",
+  conversationSearch: "خریدار یا فون نمبر سے تلاش کریں…",
+  conversationInvalid: "زیادہ سے زیادہ 4,000 حروف کا جواب لکھیں۔",
+  conversationReplySent: "جواب شامل ہو گیا۔ اب یہ گفتگو دکاندار کے زیرِ انتظام ہے۔",
+  takeOverFailed: "گفتگو اپنے اختیار میں نہیں لی جا سکی۔ دوبارہ کوشش کریں۔",
+  activityRealHint: "گزشتہ سات دنوں میں موصول ہونے والے پیغامات۔",
+  recentConversationsHint: "آپ کی دکان کی حالیہ گفتگو۔",
 };
 export default ur;

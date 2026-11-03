@@ -197,11 +197,65 @@ export interface OwnerOverview {
   products: { total: number; visible: number; hidden: number };
   variants: { total: number; lowStock: number };
   support: { open: number; waiting: number };
+  conversations: {
+    total: number;
+    open: number;
+    activity: ConversationActivityPoint[];
+    recent: ConversationSummary[];
+  };
   lowStockLimit: number;
   recentProducts: OwnerProductSummary[];
 }
 
 export type TicketStatus = "open" | "waiting" | "resolved";
+
+export type ConversationStatus = "open" | "closed";
+export type ConversationHandling = "ai" | "seller";
+export type ConversationIntent = "product" | "delivery" | "order" | "other";
+export type ConversationSender = "customer" | "ai" | "seller" | "system";
+
+export interface ConversationMessageSummary {
+  id: string;
+  body: string;
+  sender: ConversationSender;
+  createdAt: string;
+}
+
+export interface ConversationSummary {
+  id: string;
+  customerName: string;
+  customerPhone: string;
+  status: ConversationStatus;
+  handling: ConversationHandling;
+  intent: ConversationIntent;
+  lastMessageAt: string;
+  createdAt: string;
+  messages: ConversationMessageSummary[];
+}
+
+export interface ConversationActivityPoint {
+  day: string;
+  count: number;
+}
+
+export interface ConversationReplyInput {
+  conversationId: string;
+  body: string;
+}
+
+export interface ConversationHandlingInput {
+  conversationId: string;
+  handling: ConversationHandling;
+}
+
+export interface ConversationIngestInput {
+  shopId: string;
+  customerPhone: string;
+  customerName: string;
+  message: string;
+  intent: ConversationIntent;
+  externalMessageId: string | null;
+}
 
 export interface SupportMessageSummary {
   id: string;

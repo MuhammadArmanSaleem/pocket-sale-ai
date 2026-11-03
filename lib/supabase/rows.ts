@@ -1,4 +1,10 @@
-import type { TicketStatus } from "../types";
+import type {
+  ConversationHandling,
+  ConversationIntent,
+  ConversationSender,
+  ConversationStatus,
+  TicketStatus,
+} from "../types";
 
 // Supabase responses arrive untyped here; every field is narrowed before use.
 export type Row = Record<string, unknown>;
@@ -33,4 +39,20 @@ export function isTicketStatus(value: string | null): value is TicketStatus {
 
 export function isRole(value: string | null): value is "owner" | "admin" {
   return value === "owner" || value === "admin";
+}
+
+export function isConversationStatus(value: string | null): value is ConversationStatus {
+  return value === "open" || value === "closed";
+}
+
+export function isConversationHandling(value: string | null): value is ConversationHandling {
+  return value === "ai" || value === "seller";
+}
+
+export function isConversationIntent(value: string | null): value is ConversationIntent {
+  return value === "product" || value === "delivery" || value === "order" || value === "other";
+}
+
+export function isConversationSender(value: string | null): value is ConversationSender {
+  return value === "customer" || value === "ai" || value === "seller" || value === "system";
 }

@@ -4,25 +4,43 @@ A bilingual seller and super admin dashboard UI built with Next.js, TypeScript, 
 
 ## Current implementation
 - Real Supabase email/password sign-in and server-verified RBAC. No public sign-up; a super admin provisions owner accounts.
-- Owner workspace at `/live` with overview, catalogue, support and settings pages in a shared responsive shell.
+- Owner workspace at `/live` with overview, catalogue, sessions, support and settings pages in a shared responsive shell.
 - Admin workspace at `/admin` with overview, owner directory/provisioning and support inbox; admins can suspend and reactivate shops.
-- Database-backed metrics and actions throughout the dashboards. Overview metric cards and attention rows read the signed-in account's real records. The owner overview's Conversation activity and Recent conversations areas are labelled sample placeholders until WhatsApp and session data are implemented.
+- Database-backed metrics and actions throughout the dashboards. Overview metric cards and attention rows read the signed-in account's real records. The owner overview's Conversation activity chart and Recent conversations list now read real conversation records, with a real empty state when no customer has messaged the shop yet.
+- Owner Sessions at `/live/sessions` lists conversation threads with status/handling filters, customer search, message history, seller replies and take-over. Conversations can only be created through the secret-protected ingestion endpoint; there is no manual owner entry.
 - Catalogue variants, prices, stock, visibility, CSV/XLSX import and shop policies. Import limits are provisional, not approved production policy.
 - Overview “Add product” opens Catalogue with the Add-product dialog already open.
 - English/Urdu translations, server-set document direction, Radix direction context and locale cookie.
-- Deferred and not implemented: AI sessions/conversations, draft orders, follow-ups and WhatsApp connection state. AI sessions, draft orders and follow-ups appear as disabled “Coming soon” items in the owner navigation with no routes; WhatsApp appears only as a read-only “Coming soon” card in Settings. `/demo` redirects to the real account flow; the former sample workspace is not exposed as a route.
+- Deferred and not implemented: AI reply generation, draft orders, follow-ups/notifications, and the WhatsApp connection and send path. Draft orders and Follow-ups remain disabled “Coming soon” items in the owner navigation; WhatsApp appears only as a read-only “Coming soon” card in Settings. `/demo` redirects to the real account flow; the former sample workspace is not exposed as a route.
 
 The root route opens the real account flow. `/auth-check` checks the session, `/entry` routes by `current_access`, and `/live` or `/admin` enforces the owner or admin role on the server. The catalogue can import up to 25 validated products per file as hidden products; imports stop on the first uncertain result and require inspection before retry. A development photo upload flow uses private storage, with removal, quota enforcement and orphan reconciliation pending. Language preference persists in a cookie.
 
+### Conversation ingestion contract
+
+Conversation records are real, but nothing produces them yet: there is no WhatsApp webhook or connector, and owners cannot create a conversation by hand. The only write path for customer messages is `POST /api/ingest/conversation`, protected by a server-only bearer secret:
+
+```sh
+# .env.local — generate a random value; never expose it to the browser
+CONVERSATION_INGEST_SECRET=<random secret>
+
+curl -X POST http://localhost:3000/api/ingest/conversation \
+  -H "Authorization: Bearer $CONVERSATION_INGEST_SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{"shopId":"<shop uuid>","customerPhone":"+923001234567","customerName":"Ayesha","message":"Is the black shirt available?","intent":"product","externalMessageId":"wamid.123"}'
+```
+
+The phone number must be the canonical `+92` form, `intent` is one of `product`, `delivery`, `order` or `other`, and `externalMessageId` is the caller's stable message id so retries are idempotent (optional, but without it a retry creates a second message). A replay returns `200` with `duplicate: true`; a new message returns `201`. The endpoint returns `401` for a wrong secret, `400` for an invalid payload, `413` above 16 KiB and `503` when the secret or Supabase key is missing. A tested call creates the thread, the first customer message and one activity-chart point; delete such test rows afterwards, since no seed data is kept.
+
 ### Validation currently enforced
-Every form field that reaches the database has a client-side schema and a matching server-side schema; forms use `noValidate` and show translated field errors instead of browser bubbles. Email length, names, passwords, prices, stock, variants, support messages, ticket status, UUIDs and booleans are bounded and type-checked. Phone and business-phone fields accept Pakistani mobile and landline numbers only, in local or `+92` form with spaces, dashes, dots or brackets, and store the canonical `+923001234567` shape. Letters, wrong lengths and non-Pakistani country codes are rejected in `lib/phone.ts` and `lib/validation.ts`.
+Every form field that reaches the database has a client-side schema and a matching server-side schema; forms use `noValidate` and show translated field errors instead of browser bubbles. Email length, names, passwords, prices, stock, variants, support messages, ticket status, conversation messages, tenant ids and booleans are bounded and type-checked. Phone and business-phone fields accept Pakistani mobile and landline numbers only, in local or `+92` form with spaces, dashes, dots or brackets, and store the canonical `+923001234567` shape. Letters, wrong lengths and non-Pakistani country codes are rejected in `lib/phone.ts` and `lib/validation.ts`.
 
 ## Pending and not wired
-These items are deliberately not implemented yet. Deferred owner navigation entries are disabled “Coming soon” items with no routes, and the Settings WhatsApp card is read-only; no simulated workflow stands in for them. The owner overview’s Conversation activity and Recent conversations areas are labelled sample placeholders.
-- **WhatsApp:** no connection, sending, webhook or message history.
-- **AI sessions and conversations:** no session records, prompts, replies or AI-derived metrics.
+These items are deliberately not implemented yet. Draft orders and Follow-ups stay disabled “Coming soon” navigation entries with no routes, and the Settings WhatsApp card is read-only; no simulated workflow stands in for them. The owner overview's conversation areas now show real records and an empty state, so there is no sample conversation content left to label.
+- **WhatsApp:** no connection, sending or webhook. The ingestion endpoint can accept messages from a future connector, but nothing calls it in production.
+- **AI replies:** no AI provider, prompt, reply generation or AI-derived metrics. Conversation and handover records exist, but a taken-over thread cannot be returned to AI.
 - **Orders:** no draft-order creation, checkout, status transitions or order-follow-up automation. Order tables may exist in the schema but there is no routed workflow.
 - **Follow-ups and notifications:** no scheduled follow-ups, in-app notifications or outbound email. Provisioning does not send the initial password.
+- **Conversation limits:** Sessions loads the 50 most recent threads and filters them in the browser. There is no server-side paging, archive, unread count, attachment, template or delivery-status support, no retention/redaction policy, and no outbound WhatsApp send. The customer-facing surface has no reply from the app.
 - **Account lifecycle:** password reset, email verification and MFA are not implemented in the app; provisioning still relies on a super admin sharing an initial password securely.
 - **Product photos:** upload and private storage work, but photo removal, per-shop quota enforcement, orphan reconciliation and a production storage review remain open.
 - **Admin suspension audit:** suspend/reactivate changes shop state through `public.set_shop_active`, but there is no audit trail or reason capture yet.
@@ -52,7 +70,7 @@ Deployment target remains Vercel. No deployment or merge is performed by this UI
 
 
 ## Database foundation (2026-10-28)
-Supabase SQL architecture lives in `supabase/migrations/`; see [database guide](supabase/README.md) for exact run order, table relationships, security, provisioning and verification. The schema is applied to the hosted development project and the account, catalogue, support, shop-policy and admin shop-status flows read and write it through RLS-scoped server clients. WhatsApp, AI, sessions, draft-order automation and operational order rules remain deferred. Deferred navigation items are disabled, and the owner overview labels its conversation activity and recent conversations as sample data.
+Supabase SQL architecture lives in `supabase/migrations/`; see [database guide](supabase/README.md) for exact run order, table relationships, security, provisioning and verification. The schema is applied to the hosted development project and the account, catalogue, support, shop-policy, admin shop-status and conversation flows read and write it through RLS-scoped server clients. Conversations enter only through the service-role ingestion RPC. AI reply generation, draft-order automation, follow-ups, notifications and outbound WhatsApp remain deferred; Draft orders and Follow-ups are disabled navigation items.
 
 ## Development branch
 

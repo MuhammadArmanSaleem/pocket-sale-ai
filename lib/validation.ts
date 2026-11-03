@@ -1,6 +1,14 @@
 import * as yup from "yup";
-import { MIN_NEW_PASSWORD_LENGTH, MAX_PASSWORD_BYTES, MAX_PRODUCT_VARIANTS } from "./constants";
+import {
+  MAX_CONVERSATION_CUSTOMER_NAME,
+  MAX_CONVERSATION_MESSAGE_LENGTH,
+  MAX_EXTERNAL_MESSAGE_ID,
+  MIN_NEW_PASSWORD_LENGTH,
+  MAX_PASSWORD_BYTES,
+  MAX_PRODUCT_VARIANTS,
+} from "./constants";
 import { isPakistanPhone, normalizePakistanPhone } from "./phone";
+import type { ConversationHandling, ConversationIntent } from "./types";
 
 // Login checks format and presence only. Password policy applies at creation,
 // while authentication must be performed by the server.
@@ -102,3 +110,24 @@ export const variantEditSchema = yup.object({
 export const variantRemoveSchema = variantEditSchema.pick(["variantId", "productId", "version"]).noUnknown();
 
 export const variantAddSchema = variantEditSchema.omit(["variantId", "version"]).noUnknown();
+
+export const conversationReplySchema = yup.object({
+  conversationId: yup.string().uuid().required(),
+  body: yup.string().max(MAX_CONVERSATION_MESSAGE_LENGTH).required().test("nonblank", "Required", value => Boolean(value?.trim())),
+}).noUnknown();
+
+export const conversationHandlingSchema = yup.object({
+  conversationId: yup.string().uuid().required(),
+  handling: yup.mixed<ConversationHandling>().oneOf(["ai", "seller"]).required(),
+}).noUnknown();
+
+// Ingestion payloads are validated before the server-only secret is used.
+// The caller is responsible for sending one canonical +92 phone number.
+export const conversationIngestSchema = yup.object({
+  shopId: yup.string().uuid().required(),
+  customerPhone: pakistanPhoneSchema,
+  customerName: yup.string().trim().max(MAX_CONVERSATION_CUSTOMER_NAME).default(""),
+  message: yup.string().max(MAX_CONVERSATION_MESSAGE_LENGTH).required().test("nonblank", "Required", value => Boolean(value?.trim())),
+  intent: yup.mixed<ConversationIntent>().oneOf(["product", "delivery", "order", "other"]).default("other"),
+  externalMessageId: yup.string().trim().max(MAX_EXTERNAL_MESSAGE_ID).nullable().default(null),
+}).noUnknown();

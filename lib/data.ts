@@ -30,7 +30,7 @@ export const adminNavigation: NavigationItem[] = [
 export const ownerDashboardNavigation: DashboardNavigationItem[] = [
   { href: "/live", labelKey: "overview", icon: "overview" },
   { href: "/live/catalogue", labelKey: "catalogue", icon: "catalogue" },
-  { href: "/live/sessions", labelKey: "sessions", icon: "sessions", disabled: true },
+  { href: "/live/sessions", labelKey: "sessions", icon: "sessions" },
   { href: "/live/orders", labelKey: "orders", icon: "orders", disabled: true },
   { href: "/live/followups", labelKey: "followups", icon: "followups", disabled: true },
   { href: "/live/support", labelKey: "support", icon: "support" },
@@ -248,6 +248,17 @@ export const activityBars = [
   { day: "fri", count: 17 },
   { day: "sat", count: 26 },
   { day: "sun", count: 32 },
+] as const;
+export const weekdayKeys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
+export const conversationStatusFilters = [
+  { value: "all", labelKey: "viewAll" },
+  { value: "open", labelKey: "conversationOpen" },
+  { value: "closed", labelKey: "conversationClosed" },
+] as const;
+export const conversationHandlingFilters = [
+  { value: "all", labelKey: "allHandling" },
+  { value: "ai", labelKey: "ai" },
+  { value: "seller", labelKey: "seller" },
 ] as const;
 export const newVariant = { size: "", colour: "", price: 0, stock: 0 };
 

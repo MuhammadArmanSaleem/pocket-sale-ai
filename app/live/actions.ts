@@ -53,6 +53,24 @@ export async function replySupportAction(input: unknown): Promise<ProductCreateR
   } catch { return { ok: false }; }
 }
 
+export async function replyConversationAction(input: unknown): Promise<ProductCreateResult> {
+  try {
+    const { replyToConversation } = await import("@/lib/supabase/conversations");
+    await replyToConversation(input);
+    revalidatePath("/live", "layout");
+    return { ok: true };
+  } catch { return { ok: false }; }
+}
+
+export async function setConversationHandlingAction(input: unknown): Promise<ProductCreateResult> {
+  try {
+    const { setConversationHandling } = await import("@/lib/supabase/conversations");
+    await setConversationHandling(input);
+    revalidatePath("/live", "layout");
+    return { ok: true };
+  } catch { return { ok: false }; }
+}
+
 export async function productVisibilityAction(input: unknown): Promise<ProductCreateResult> {
   try {
     const { setProductVisibility } = await import("@/lib/supabase/catalogue");

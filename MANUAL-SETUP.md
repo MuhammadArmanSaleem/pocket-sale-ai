@@ -106,7 +106,7 @@ The dev Vercel preview points to the selected Supabase project, not an isolated 
 5. Sign out, sign in as the test owner, and check `/live`: add a product with a variant, hide and show it, refresh the page, and confirm the overview counts and recent-product list change. Check `/live/catalogue`, `/live/support`, and `/live/settings` (shop details, policies and password).
 6. Switch to Urdu and reload: the document and sidebar should mirror to RTL while IDs and phone numbers remain readable. Repeat key checks at a mobile width.
 
-The real catalogue supports a limited CSV/XLSX import; inspect the catalogue before retrying an interrupted import. The development photo upload flow lacks deletion and orphan reconciliation. Successful tests on `/live` do not mean WhatsApp, AI, draft orders, password reset, MFA or distributed rate limiting are complete. Hosted photo upload, tenant-isolation, import, browser/mobile and Urdu RTL tests remain required.
+The real catalogue supports a limited CSV/XLSX import; inspect the catalogue before retrying an interrupted import. The development photo upload flow lacks deletion and orphan reconciliation. Orders and their migration are implemented and applied to hosted Supabase, but signed-in order-flow acceptance is still pending. Successful tests on `/live` do not mean WhatsApp, AI, follow-ups, notifications, password reset, MFA or distributed rate limiting are complete. Hosted photo upload, tenant-isolation, import, browser/mobile and Urdu RTL tests remain required.
 
 ## Common issues
 

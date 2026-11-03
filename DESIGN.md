@@ -35,7 +35,7 @@ Validate touch targets, long translated labels, keyboard navigation and zoom. Do
 - Overview: clearly sourced summaries, attention items and empty states.
 - Catalogue: products, variants, common/separate prices, exact stock, hide/unhide, multiple photos; manual and import flows.
 - Sessions: list/detail, status, transcript and handover controls; no finalized AI behavior.
-- Draft orders/follow-ups: source-plan screens with deferred operational decisions labeled.
+- Draft orders: list/detail with draft, confirmed and cancelled states; create from catalogue variants and confirm to deduct stock. Follow-ups remain a deferred source-plan screen.
 - Owner support: create/read/reply to queries.
 - Super admin: owner directory and support list/detail/reply/status.
 

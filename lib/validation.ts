@@ -3,6 +3,10 @@ import {
   MAX_CONVERSATION_CUSTOMER_NAME,
   MAX_CONVERSATION_MESSAGE_LENGTH,
   MAX_EXTERNAL_MESSAGE_ID,
+  MAX_ORDER_CUSTOMER_NAME,
+  MAX_ORDER_DELIVERY_CHARGE,
+  MAX_ORDER_ITEM_QUANTITY,
+  MAX_ORDER_ITEMS,
   MIN_NEW_PASSWORD_LENGTH,
   MAX_PASSWORD_BYTES,
   MAX_PRODUCT_VARIANTS,
@@ -130,4 +134,28 @@ export const conversationIngestSchema = yup.object({
   message: yup.string().max(MAX_CONVERSATION_MESSAGE_LENGTH).required().test("nonblank", "Required", value => Boolean(value?.trim())),
   intent: yup.mixed<ConversationIntent>().oneOf(["product", "delivery", "order", "other"]).default("other"),
   externalMessageId: yup.string().trim().max(MAX_EXTERNAL_MESSAGE_ID).nullable().default(null),
+}).noUnknown();
+
+const orderLineSchema = yup.object({
+  variantId: yup.string().uuid().required(),
+  quantity: yup.number().strict().integer().min(1).max(MAX_ORDER_ITEM_QUANTITY).required(),
+}).noUnknown();
+
+// Delivery charge and quantities arrive as numbers: the form converts its
+// inputs before submitting, and the server rejects anything else.
+export const orderCreateSchema = yup.object({
+  customerName: yup.string().trim().max(MAX_ORDER_CUSTOMER_NAME).required().test("nonblank", "Required", value => Boolean(value?.trim())),
+  customerPhone: pakistanPhoneSchema,
+  deliveryCharge: yup.number().strict().min(0).max(MAX_ORDER_DELIVERY_CHARGE).test("currency", "Invalid amount", value => value === undefined || Math.abs(value * 100 - Math.round(value * 100)) < 0.000001).required(),
+  conversationId: yup.string().uuid().nullable().default(null),
+  items: yup.array().of(orderLineSchema).min(1).max(MAX_ORDER_ITEMS).required()
+    .test("unique", "Duplicate variant", items => {
+      if (!Array.isArray(items)) return true;
+      const ids = items.map(item => item?.variantId).filter((id): id is string => Boolean(id));
+      return new Set(ids).size === ids.length;
+    }),
+}).noUnknown();
+
+export const orderIdSchema = yup.object({
+  orderId: yup.string().uuid().required(),
 }).noUnknown();

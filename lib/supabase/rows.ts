@@ -3,6 +3,7 @@ import type {
   ConversationIntent,
   ConversationSender,
   ConversationStatus,
+  OrderStatus,
   TicketStatus,
 } from "../types";
 
@@ -55,4 +56,18 @@ export function isConversationIntent(value: string | null): value is Conversatio
 
 export function isConversationSender(value: string | null): value is ConversationSender {
   return value === "customer" || value === "ai" || value === "seller" || value === "system";
+}
+
+export function readDecimal(source: Row | null, key: string): number | null {
+  const value = source?.[key];
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+export function isOrderStatus(value: string | null): value is OrderStatus {
+  return value === "draft" || value === "confirmed" || value === "cancelled";
 }

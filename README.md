@@ -85,7 +85,7 @@ Supabase SQL architecture lives in `supabase/migrations/`; see [database guide](
 
 `dev` is the shared integration and testing branch. Create focused branches from `dev`; new pull requests target `dev` by default, and changes to `main` follow a separate review. Existing stacked PRs retain their original bases for history.
 
-For the current delivery push, the two milestone branches (`feat/real-conversations` and `feat/draft-orders`) are explicitly targeted to `main` at the maintainer's request, because `main` has never received the runtime work merged into `dev`. [STATUS.md](STATUS.md) records the branch map, the review order and the three stale draft PRs that should be closed rather than merged.
+For the current delivery push, the two milestone branches (`feat/real-conversations` and `feat/draft-orders`) are explicitly targeted to `main` at the maintainer's request, because `main` has never received the runtime work merged into `dev`. All three branches are pushed; the three superseded draft PRs (#4–#6) were closed unmerged on 2026-12-02. [STATUS.md](STATUS.md) records the branch map, the compare links and the review order.
 
 For local testing:
 

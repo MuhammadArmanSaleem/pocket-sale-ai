@@ -1,6 +1,6 @@
 # Delivery status and pull-request plan
 
-Snapshot: 2026-12-03, taken at `feat/draft-orders` `16dd202`. The working tree was clean apart from the untracked `.gemini/` folder when this document was written; the only changes on top of `16dd202` are documentation. The last full verification ran on 2026-11-03 (see [Verification](#verification)).
+Snapshot: 2026-12-03, taken at `feat/draft-orders` `395c153`. All three delivery branches are pushed to `origin`; the working tree is clean apart from the untracked `.gemini/` folder. The last full verification ran on 2026-11-03 (see [Verification](#verification)); the documentation commit on top of `16dd202` changes Markdown only.
 
 This file records what exists, what does not, and how the work should reach `main`. It describes implementation, not proposals: anything listed as not done has no code path behind it.
 
@@ -9,14 +9,15 @@ This file records what exists, what does not, and how the work should reach `mai
 | Ref | Commit | State on 2026-12-03 |
 | --- | --- | --- |
 | `origin/main` | `12d9217` | Only the first documentation PR has ever been merged. No account, catalogue, session, order or admin code. |
-| `origin/dev` | `928d2cd` | Integration branch; contains the merged runtime work through PR #21 (photo storage). |
-| `dev` (local) | `f6e39e4` | Two commits ahead of `origin/dev`: dashboard restoration (`9cfbd26`) and its documentation (`f6e39e4`). Not pushed. |
-| `feat/real-conversations` | `a0026a4` | Milestone 1, stacked on `dev`. Local only. |
-| `feat/draft-orders` | `16dd202` | Milestone 2, stacked on Milestone 1. Local only; current HEAD. |
+| `dev` | `f6e39e4` | Integration branch. Pushed 2026-12-03 with the dashboard restoration (`9cfbd26`) and its documentation (`f6e39e4`). |
+| `feat/real-conversations` | `a0026a4` | Milestone 1, stacked on `dev`. Pushed 2026-12-03. |
+| `feat/draft-orders` | `395c153` | Milestone 2 plus this documentation. Stacked on Milestone 1. Pushed 2026-12-03; current HEAD. |
 
-### Stale draft pull requests
+`feat/real-conversations` is 64 commits and 170 files ahead of `origin/main`, and one commit behind it: the PR #1 merge commit, whose content is already present. GitHub merges it without conflicts; no rebase or merge from `main` was needed.
 
-PRs [#4](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/4), [#5](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/5) and [#6](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/6) are still open as drafts, created on 2026-10-28 and stacked on the old preview branches (`feat/dashboard-ui` → `feat/database-foundation` → `feat/input-validation` → `feat/supabase-auth-foundation`). Their contents were superseded by PRs #15–#21, which are already merged into `dev`. They should be closed, not merged, otherwise `main` would receive two competing histories.
+### Superseded draft pull requests
+
+PRs [#4](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/4), [#5](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/5) and [#6](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/6) were drafts created on 2026-10-28 and stacked on the old preview branches (`feat/dashboard-ui` → `feat/database-foundation` → `feat/input-validation` → `feat/supabase-auth-foundation`). They were closed unmerged on 2026-12-02, so no action is outstanding. Their contents were superseded by PRs #15–#21, which are already merged into `dev`. Do not reopen or merge them; `main` would otherwise receive two competing histories.
 
 ## Done
 
@@ -52,11 +53,10 @@ Known behavioural limits of the shipped screens (client-side filtering, 50-recor
 
 `main` is far behind `dev`, so the first runtime PR is large by necessity. Review it by area rather than commit-by-commit.
 
-1. **Push the branches.** `dev`, `feat/real-conversations` and `feat/draft-orders` exist only locally. Push `dev` first, then the two milestone branches.
-2. **Close PRs #4, #5 and #6** as superseded. Do not merge them.
-3. **PR A — `feat/real-conversations` → `main`.** Carries everything merged into `dev` since `main` (accounts, catalogue, import, photos, support, admin), the two local dashboard commits and Milestone 1. Expect a large diff; the README, PRD, ARCHITECTURE and DECISIONS files describe each area.
-4. **PR B — `feat/draft-orders` → `main`.** Until PR A merges, open it against `feat/real-conversations` (or as a draft) so the diff shows only Milestone 2; retarget to `main` immediately after PR A merges. Opening both against `main` at once also works, but PR B will repeat PR A's commits and cannot be reviewed independently.
-5. **Do not squash unrelated areas into one commit during review.** The two milestone commits already separate conversations from orders.
+1. **Open PR A — `feat/real-conversations` → `main`.** Carries everything merged into `dev` since `main` (accounts, catalogue, import, photos, support, admin), the two local dashboard commits and Milestone 1. Compare link: <https://github.com/MuhammadArmanSaleem/pocket-sale-ai/compare/main...feat/real-conversations?expand=1>.
+2. **Open PR B — `feat/draft-orders` → `main`.** Compare link: <https://github.com/MuhammadArmanSaleem/pocket-sale-ai/compare/main...feat/draft-orders?expand=1>. Until PR A merges, open it against `feat/real-conversations` (or as a draft) so the diff shows only Milestone 2; retarget to `main` immediately after PR A merges. Opening both against `main` at once also works, but PR B will then repeat PR A's commits and cannot be reviewed independently.
+3. **Merge A, then B.** B edits files A creates, so it cannot go first. Do not squash unrelated areas into one commit during review: the milestone commits already separate conversations from orders.
+4. **After both merge**, return to `dev`-targeted PRs and reconcile `main` with `dev` so the two histories do not diverge again (ADR-024).
 
 ### Reviewer checklist
 

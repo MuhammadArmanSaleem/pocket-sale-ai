@@ -31,7 +31,7 @@ export const ownerDashboardNavigation: DashboardNavigationItem[] = [
   { href: "/live", labelKey: "overview", icon: "overview" },
   { href: "/live/catalogue", labelKey: "catalogue", icon: "catalogue" },
   { href: "/live/sessions", labelKey: "sessions", icon: "sessions" },
-  { href: "/live/orders", labelKey: "orders", icon: "orders", disabled: true },
+  { href: "/live/orders", labelKey: "orders", icon: "orders" },
   { href: "/live/followups", labelKey: "followups", icon: "followups", disabled: true },
   { href: "/live/support", labelKey: "support", icon: "support" },
   { href: "/live/settings", labelKey: "settings", icon: "settings" },
@@ -259,6 +259,12 @@ export const conversationHandlingFilters = [
   { value: "all", labelKey: "allHandling" },
   { value: "ai", labelKey: "ai" },
   { value: "seller", labelKey: "seller" },
+] as const;
+export const orderStatusFilters = [
+  { value: "all", labelKey: "viewAll" },
+  { value: "draft", labelKey: "orderDraft" },
+  { value: "confirmed", labelKey: "orderConfirmed" },
+  { value: "cancelled", labelKey: "orderCancelled" },
 ] as const;
 export const newVariant = { size: "", colour: "", price: 0, stock: 0 };
 

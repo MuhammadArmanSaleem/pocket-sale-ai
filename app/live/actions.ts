@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { createProduct } from "@/lib/supabase/catalogue";
-import type { ProductCreateInput, ProductCreateResult, SupportCreateResult } from "@/lib/types";
+import type {
+  OrderConfirmResult,
+  OrderCreateResult,
+  ProductCreateInput,
+  ProductCreateResult,
+  SupportCreateResult,
+} from "@/lib/types";
 
 export async function saveShopDetailsAction(input: unknown): Promise<ProductCreateResult> {
   try {
@@ -104,4 +110,38 @@ export async function removeVariantAction(input: unknown): Promise<ProductCreate
 export async function addVariantAction(input: unknown): Promise<ProductCreateResult> {
   try { const { addVariant } = await import("@/lib/supabase/catalogue"); await addVariant(input); revalidatePath("/live", "layout"); return { ok: true }; }
   catch { return { ok: false }; }
+}
+
+// Order writes are transactional RPCs; stock errors are reported by name so the
+// UI can explain a shortage without exposing database messages.
+export async function createOrderAction(input: unknown): Promise<OrderCreateResult> {
+  try {
+    const { createOrder } = await import("@/lib/supabase/orders");
+    const order = await createOrder(input);
+    revalidatePath("/live", "layout");
+    return { ok: true, orderId: order.orderId, orderNumber: order.orderNumber };
+  } catch { return { ok: false }; }
+}
+
+export async function confirmOrderAction(input: unknown): Promise<OrderConfirmResult> {
+  try {
+    const { confirmOrder } = await import("@/lib/supabase/orders");
+    await confirmOrder(input);
+    revalidatePath("/live", "layout");
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof Error && error.name === "InsufficientStockError") {
+      return { ok: false, reason: "insufficient_stock" };
+    }
+    return { ok: false, reason: "unknown" };
+  }
+}
+
+export async function cancelOrderAction(input: unknown): Promise<ProductCreateResult> {
+  try {
+    const { cancelOrder } = await import("@/lib/supabase/orders");
+    await cancelOrder(input);
+    revalidatePath("/live", "layout");
+    return { ok: true };
+  } catch { return { ok: false }; }
 }

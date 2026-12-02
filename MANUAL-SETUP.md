@@ -2,6 +2,8 @@
 
 This guide connects the **dev preview** to the Supabase project `pocket-sale-ai` (`qeqfptszpsipnxcjgsxb`). It is a development setup, not a production launch. The root page opens the real account flow and `/demo` redirects to it. Photo upload is under development and requires hosted verification.
 
+If the project has been idle, free-tier Supabase may pause it. The dashboard then shows a restore/resume action, and database calls fail with a message such as “Database is possibly not accessible at the moment”. Resume the project and wait until it is healthy before continuing. Resuming does not change schema or data.
+
 **Never send your Supabase password, database password, API secret, or app password in chat, GitHub, or a screenshot.** The `sb_publishable_...` key is public; an `sb_secret_...` key or legacy `service_role` key is private and gives broad access.
 
 ## 1. Disable public signup
@@ -31,7 +33,7 @@ npx supabase db push --dry-run
 
 Follow the CLI's login prompts. If asked for the database password, enter the password you set for this **Supabase database**; it is not necessarily your dashboard password. Do not put it in the command, chat, or a screenshot. If you do not know it, stop and use Supabase's documented password recovery process.
 
-Check that the dry run lists the 12 files under `supabase/migrations/`, in filename order. The twelve migrations were applied through the Supabase connector on 2026-10-29; the migration list should show matching local and remote versions. If it differs, stop and ask for a review. Do not use `db reset` and do not paste the migration files manually into the SQL editor: that would bypass CLI migration history.
+Check that the dry run lists the 16 files under `supabase/migrations/`, in filename order. Twelve migrations were applied through the Supabase connector on 2026-10-29; the admin shop-status, support-ticket-number and conversation migrations followed, and the order migration was applied on 2026-11-03 as version `20261103174917`. The migration list should show matching local and remote versions. If it differs, stop and ask for a review. Do not use `db reset` and do not paste the migration files manually into the SQL editor: that would bypass CLI migration history.
 
 If the dry run shows no pending migrations, the hosted schema is already up to date. Otherwise stop and ask for a review before applying anything. To verify:
 
@@ -39,7 +41,7 @@ If the dry run shows no pending migrations, the hosted schema is already up to d
 npx supabase migration list
 ```
 
-All 12 local versions should now have matching remote versions. If a command fails or the CLI suggests repairing history, stop and share the **error text after removing passwords, tokens, connection strings and keys**. Do not rerun or repair blindly.
+All 16 local versions should now have matching remote versions. If a command fails or the CLI suggests repairing history, stop and share the **error text after removing passwords, tokens, connection strings and keys**. Do not rerun or repair blindly.
 
 ## 3. Create your first admin identity
 
@@ -105,8 +107,11 @@ The dev Vercel preview points to the selected Supabase project, not an isolated 
 4. Check the new shop appears in the owner directory, open its support filter, then use **Suspend** and **Reactivate** to confirm the status changes and the owner is blocked while suspended.
 5. Sign out, sign in as the test owner, and check `/live`: add a product with a variant, hide and show it, refresh the page, and confirm the overview counts and recent-product list change. Check `/live/catalogue`, `/live/support`, and `/live/settings` (shop details, policies and password).
 6. Switch to Urdu and reload: the document and sidebar should mirror to RTL while IDs and phone numbers remain readable. Repeat key checks at a mobile width.
+7. Open `/live/orders`. Create a draft from your catalogue with a test customer, one variant and quantity 1, then note the variant's stock. Confirm the draft and check the stock decreased by exactly one and the order shows a confirmed date and total. A shortage must show the translated stock error instead of partially deducting stock.
+8. Create a second draft and cancel it. Check it stays in the list as cancelled and the stock did not change. Orders cannot be deleted from the app, so use a record you are willing to keep or remove test rows through the database afterwards.
+9. Repeat the order list, detail pane and confirm/cancel dialogs at mobile width and in Urdu. The master–detail switch should show one pane, totals should align, and order numbers and phone numbers should stay readable.
 
-The real catalogue supports a limited CSV/XLSX import; inspect the catalogue before retrying an interrupted import. The development photo upload flow lacks deletion and orphan reconciliation. Successful tests on `/live` do not mean WhatsApp, AI, draft orders, password reset, MFA or distributed rate limiting are complete. Hosted photo upload, tenant-isolation, import, browser/mobile and Urdu RTL tests remain required.
+The real catalogue supports a limited CSV/XLSX import; inspect the catalogue before retrying an interrupted import. The development photo upload flow lacks deletion and orphan reconciliation. Orders and their migration are implemented and applied to hosted Supabase, but the signed-in order flow above has not yet been accepted on a device. Successful tests on `/live` do not mean WhatsApp, AI, follow-ups, notifications, password reset, MFA or distributed rate limiting are complete. Hosted photo upload, tenant-isolation, import, browser/mobile and Urdu RTL tests remain required. [STATUS.md](STATUS.md) tracks the remaining work and the PR review order.
 
 ## Common issues
 

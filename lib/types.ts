@@ -257,6 +257,12 @@ export interface ConversationIngestInput {
   externalMessageId: string | null;
 }
 
+export interface ConversationOption {
+  id: string;
+  customerName: string;
+  customerPhone: string;
+}
+
 export interface SupportMessageSummary {
   id: string;
   body: string;
@@ -319,6 +325,66 @@ export interface ProductCreateInput {
 }
 export type ProductCreateResult = { ok: true } | { ok: false };
 export type SupportCreateResult = { ok: true; ticketId: string } | { ok: false };
+
+export type OrderStatus = "draft" | "confirmed" | "cancelled";
+
+export interface OrderItemSummary {
+  id: string;
+  variantId: string;
+  name: string;
+  size: string;
+  colour: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface OrderSummary {
+  id: string;
+  orderNumber: number;
+  customerName: string;
+  customerPhone: string;
+  status: OrderStatus;
+  subtotal: number;
+  deliveryCharge: number;
+  total: number;
+  conversationId: string | null;
+  createdAt: string;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  items: OrderItemSummary[];
+}
+
+export interface OrderStockVariant {
+  variantId: string;
+  productId: string;
+  productName: string;
+  size: string;
+  colour: string;
+  price: number;
+  stock: number;
+}
+
+export interface OrderLineInput {
+  variantId: string;
+  quantity: number;
+}
+
+export interface OrderCreateInput {
+  customerName: string;
+  customerPhone: string;
+  deliveryCharge: number;
+  conversationId: string | null;
+  items: OrderLineInput[];
+}
+
+export type OrderCreateResult =
+  | { ok: true; orderId: string; orderNumber: number }
+  | { ok: false };
+
+export type OrderConfirmResult =
+  | { ok: true }
+  | { ok: false; reason: "insufficient_stock" | "unknown" };
 export interface RealProductSummary {
   id: string;
   name: string;

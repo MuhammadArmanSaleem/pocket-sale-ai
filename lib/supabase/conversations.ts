@@ -3,6 +3,7 @@ import { CONVERSATION_PAGE_SIZE } from "../constants";
 import type {
   ConversationActivityPoint,
   ConversationMessageSummary,
+  ConversationOption,
   ConversationSummary,
 } from "../types";
 import { conversationHandlingSchema, conversationReplySchema } from "../validation";
@@ -117,4 +118,22 @@ export async function getConversationActivity(): Promise<ConversationActivityPoi
   return (data as unknown[])
     .map(parseConversationActivity)
     .filter((point): point is ConversationActivityPoint => point !== null);
+}
+
+export async function listConversationOptions(): Promise<ConversationOption[]> {
+  const { shopId, client } = await ownerContext();
+  const { data, error } = await client
+    .from("conversations")
+    .select("id,customer_name,customer_phone")
+    .eq("shop_id", shopId)
+    .order("last_message_at", { ascending: false })
+    .limit(CONVERSATION_PAGE_SIZE);
+  if (error || !data) throw new Error("Unable to load conversations");
+  return (data as unknown[]).flatMap((value) => {
+    const source = asRow(value);
+    const id = readText(source, "id");
+    const phone = readText(source, "customer_phone");
+    if (!id || !phone) return [];
+    return [{ id, customerName: readText(source, "customer_name") ?? "", customerPhone: phone }];
+  });
 }

@@ -12,6 +12,7 @@
 - Import parsing is browser-only and lazy-loaded, validated by lib/import.ts; production validation and reconciliation are future work.
 - Vercel remains target hosting. Nothing is deployed by this change.
 - Commands: npm run typecheck, npm run lint, npm test, npm run test:db, npm run build.
+- Delivery status, verification evidence and the pull-request sequence targeting `main` are recorded in STATUS.md.
 - Browser/device/portal RTL acceptance is pending. Build success does not replace interaction testing.
 - Read the installed Next.js docs before code changes per AGENTS.md.
 

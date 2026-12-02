@@ -45,7 +45,7 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push --dry-run
 ```
 
-Review the plan and backup/restore arrangements before deliberately running `npx supabase db push`. The first fifteen migrations have been applied to project qeqfptszpsipnxcjgsxb; verify migration history before applying any future change, including migration 16. Local `config.toml` disables signup; migrations do not change hosted Auth settings. Never expose service-role/secret keys in the browser.
+Review the plan and backup/restore arrangements before deliberately running `npx supabase db push`. All sixteen migrations, including the order migration, have been applied to project qeqfptszpsipnxcjgsxb; verify migration history before applying any future change. Local `config.toml` disables signup; migrations do not change hosted Auth settings. Never expose service-role/secret keys in the browser.
 
 ## Records and relationships
 

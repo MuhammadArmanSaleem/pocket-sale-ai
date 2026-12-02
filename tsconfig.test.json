@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": ".test-build",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "incremental": false
+  },
+  "include": [
+    "lib/access.ts",
+    "lib/pagination.ts",
+    "lib/provision-owner.ts",
+    "lib/numbers.ts",
+    "lib/phone.ts",
+    "lib/validation.ts",
+    "lib/import.ts",
+    "lib/import-batch.ts",
+    "lib/photo-validation.ts",
+    "lib/variants.ts",
+    "lib/spreadsheet.ts",
+    "lib/constants.ts",
+    "lib/types.ts"
+  ],
+  "exclude": ["node_modules"]
+}

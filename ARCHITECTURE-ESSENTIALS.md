@@ -1,15 +1,19 @@
 # Architecture essentials
 
-- Current code: Next.js App Router starter in app/; public/ contains starter assets.
-- package.json currently pins Next 16.4.3, React/React DOM 19.3.0; TypeScript and Tailwind are present. shadcn/ui is not yet installed.
-- Target hosting: Vercel. Planned login/database/storage: Supabase; no configuration yet.
-- UI/UX first. Do not add an agent or live WhatsApp connection under the dashboard phase.
-- Proposed central modules: lib/constants.ts, lib/types.ts, lib/data.ts. Separate files, imported by components. No TypeScript any.
-- Shared shadcn primitives in components/ui; shared feature/layout components composed above them.
-- Semantic CSS tokens in app/globals.css; token roles and usage documented in DESIGN.md.
-- English/Urdu messages separated from components. Set lang and dir at the document boundary.
-- One shop per owner; no staff or public owner signup. Super admin provisions owner access.
-- Connection gate applies to owner workspace; disconnected owners return to connection setup. Do not accidentally block super admin support access.
-- Client role switches are preview controls, never security. Real authorization and tenant separation are future server/database requirements.
-- Keep secrets server-side. Future AI receives authorized shop information, never unrestricted database access.
-- Read installed Next.js docs before code changes per AGENTS.md.
+- Next.js App Router, React, strict TypeScript, Tailwind/PostCSS, shadcn/ui with Radix, next-intl.
+- Real Supabase email/password authentication and server-checked RBAC. Owner workspace `/live`; admin workspace `/admin`. Sessions at `/live/sessions` are real; draft orders and follow-ups remain unimplemented and unrouted.
+- Customer conversations arrive only through `POST /api/ingest/conversation`, a bearer-secret server route that calls the service-role `ingest_conversation_message` RPC. Owners read their own shop's threads and append seller replies; the tables are not manually writable by owners.
+- One shop per owner. A suspended shop cannot read or write its records and sees a suspension notice. Admin can suspend/reactivate through `set_shop_active`.
+- Shared constants: lib/constants.ts; all application types: lib/types.ts; static arrays: lib/data.ts. No TypeScript any; lint enforces explicit-any prohibition and strict TS rejects implicit any.
+- shadcn primitives in components/ui; dashboard shell in components/dashboard-shell.tsx; feature forms in app/live and app/admin; server-only Supabase access in lib/supabase.
+- Design tokens: app/globals.css. Translation dictionaries: messages/en.ts and messages/ur.ts with typed keys.
+- Server-resolved locale cookie sets html lang/dir, next-intl provider and Radix DirectionProvider. Switching refreshes server context while keeping route and drafts.
+- Import parsing is browser-only and lazy-loaded, validated by lib/import.ts; production validation and reconciliation are future work.
+- Vercel remains target hosting. Nothing is deployed by this change.
+- Commands: npm run typecheck, npm run lint, npm test, npm run test:db, npm run build.
+- Browser/device/portal RTL acceptance is pending. Build success does not replace interaction testing.
+- Read the installed Next.js docs before code changes per AGENTS.md.
+
+
+## Database foundation (2026-10-28)
+Supabase SQL architecture lives in `supabase/migrations/`; see [database guide](supabase/README.md) for exact run order, table relationships, security, provisioning and verification. The hosted development project has the schema, and account, catalogue, support, policy, admin shop-status and conversation flows use RLS-scoped server clients. Conversation threads and their append-only messages are real records; the overview chart and recent list read them. AI reply generation, outbound WhatsApp, draft-order automation, follow-ups and notifications remain deferred, and Draft orders and Follow-ups navigation items stay disabled.

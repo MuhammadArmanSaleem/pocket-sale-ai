@@ -16,7 +16,7 @@ A bilingual seller and super admin dashboard UI built with Next.js, TypeScript, 
 
 The root route opens the real account flow. `/auth-check` checks the session, `/entry` routes by `current_access`, and `/live` or `/admin` enforces the owner or admin role on the server. The catalogue can import up to 25 validated products per file as hidden products; imports stop on the first uncertain result and require inspection before retry. A development photo upload flow uses private storage, with removal, quota enforcement and orphan reconciliation pending. Language preference persists in a cookie.
 
-For what is complete, what is missing and the current pull-request plan, see [STATUS.md](STATUS.md). For setting the project up on new infrastructure, see [HANDOVER.md](HANDOVER.md).
+For what is complete, what is missing and the delivery state, see [STATUS.md](STATUS.md). For setting the project up on new infrastructure, see [HANDOVER.md](HANDOVER.md).
 
 ### Conversation ingestion contract
 
@@ -70,7 +70,7 @@ npm run build
 Open localhost:3000 for the real account flow after configuring Supabase. Account roles are determined by server-verified database records.
 
 ## Project guide
-[PRD](PRD.md) · [Architecture](ARCHITECTURE.md) · [Essentials](ARCHITECTURE-ESSENTIALS.md) · [Design](DESIGN.md) · [Decisions](DECISIONS.md) · [Status and PR plan](STATUS.md) · [Handover guide](HANDOVER.md) · [Frontend review](FRONTEND-REVIEW.md) · [Research](RESEARCH.md) · [Agent rules](AGENTS.md) · [Claude entry](CLAUDE.md)
+[PRD](PRD.md) · [Architecture](ARCHITECTURE.md) · [Essentials](ARCHITECTURE-ESSENTIALS.md) · [Design](DESIGN.md) · [Decisions](DECISIONS.md) · [Delivery status](STATUS.md) · [Handover guide](HANDOVER.md) · [Frontend review](FRONTEND-REVIEW.md) · [Research](RESEARCH.md) · [Agent rules](AGENTS.md) · [Claude entry](CLAUDE.md)
 
 ## Dependencies and attribution
 shadcn primitives were retrieved from the official shadcn-ui/ui new-york-v4 registry after the CLI registry endpoint failed in the build environment. Source imports were adapted locally; see SHADCN-LICENSE.md. Components use Radix direction context. Spreadsheet parsing uses lazy-loaded Papa Parse and ExcelJS (with a patched uuid override), is client-only, and rejects formula cells; production import security/limits and parser maintenance must be reviewed before accepting untrusted production files.
@@ -85,7 +85,7 @@ Supabase SQL architecture lives in `supabase/migrations/`; see [database guide](
 
 `dev` is the shared integration and testing branch. Create focused branches from `dev`; new pull requests target `dev` by default, and changes to `main` follow a separate review. Existing stacked PRs retain their original bases for history.
 
-For the current delivery push, the two milestone branches (`feat/real-conversations` and `feat/draft-orders`) are explicitly targeted to `main` at the maintainer's request, because `main` has never received the runtime work merged into `dev`. All three branches are pushed; the three superseded draft PRs (#4–#6) were closed unmerged on 2026-12-02. [STATUS.md](STATUS.md) records the branch map, the compare links and the review order.
+The runtime delivery to `main` is complete: PRs #22 (conversations and the owner/admin runtime) and #23 (draft orders) were merged on 2026-12-02, and `dev` was fast-forwarded to the same commit. Future work returns to `dev`-targeted PRs. The three superseded draft PRs (#4–#6) were closed unmerged earlier. [STATUS.md](STATUS.md) records the branch map, delivery history and verification evidence.
 
 For local testing:
 

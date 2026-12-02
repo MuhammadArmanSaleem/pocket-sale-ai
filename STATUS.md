@@ -1,23 +1,28 @@
-# Delivery status and pull-request plan
+# Delivery status
 
-Snapshot: 2026-12-03, taken at `feat/draft-orders` `395c153`. All three delivery branches are pushed to `origin`; the working tree is clean apart from the untracked `.gemini/` folder. The last full verification ran on 2026-11-03 (see [Verification](#verification)); the documentation commit on top of `16dd202` changes Markdown only.
+Snapshot: 2026-12-03, `main` at `9467033`. Both delivery pull requests (#22 and #23) are merged, `dev` is fast-forwarded to the same commit, and CI on `main` is green. The last full local verification ran on 2026-11-03 (see [Verification](#verification)); the commits after it change documentation only.
 
-This file records what exists, what does not, and how the work should reach `main`. It describes implementation, not proposals: anything listed as not done has no code path behind it. A new maintainer starting from a clone should read [HANDOVER.md](HANDOVER.md) for fresh-infrastructure setup and the continuation plan.
+This file records what exists, what does not, and how the work reached `main`. It describes implementation, not proposals: anything listed as not done has no code path behind it. A new maintainer starting from a clone should read [HANDOVER.md](HANDOVER.md) for fresh-infrastructure setup and the continuation plan.
 
 ## Where the code lives
 
-| Ref | Commit | State on 2026-12-03 |
+| Ref | Commit | State |
 | --- | --- | --- |
-| `origin/main` | `12d9217` | Only the first documentation PR has ever been merged. No account, catalogue, session, order or admin code. |
-| `dev` | `f6e39e4` | Integration branch. Pushed 2026-12-03 with the dashboard restoration (`9cfbd26`) and its documentation (`f6e39e4`). |
-| `feat/real-conversations` | `a0026a4` | Milestone 1, stacked on `dev`. Pushed 2026-12-03. |
-| `feat/draft-orders` | `395c153` | Milestone 2 plus this documentation. Stacked on Milestone 1. Pushed 2026-12-03; current HEAD. |
+| `main` | `9467033` | Contains the full runtime: accounts, catalogue, admin, conversations, orders and documentation. Merged from PR #23 on 2026-12-02. |
+| `dev` | `9467033` | Integration branch, fast-forwarded to `main` after both PRs merged. New work branches from here. |
+| `feat/real-conversations` | `a0026a4` | Milestone 1. Merged into `main` as PR #22 (`d79e536`); branch can be deleted. |
+| `feat/draft-orders` | `fa7dd17` | Milestone 2 plus documentation. Merged into `main` as PR #23 (`9467033`); branch can be deleted. |
 
-`feat/real-conversations` is 64 commits and 170 files ahead of `origin/main`, and one commit behind it: the PR #1 merge commit, whose content is already present. GitHub merges it without conflicts; no rebase or merge from `main` was needed.
+### Delivery history
+
+- PR [#22](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/22) `feat/real-conversations` → `main` — 64 commits, 170 files: accounts and RBAC, owner and admin workspaces, catalogue and import, photos, support, Milestone 1 conversations. Merged as `d79e536`.
+- PR [#23](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/23) `feat/draft-orders` → `main` — retargeted from `feat/real-conversations` after #22 merged, so it carried only the order work and documentation (4 commits, 27 files). Merged as `9467033`.
+- CI (`Application checks`) passed on the `main` push: typecheck, lint, 56 unit tests, 184 database checks and the production build.
+- `dev` was fast-forwarded from `f6e39e4` to `9467033`; `main` and `dev` are now identical and future PRs return to a `dev` base (ADR-024).
 
 ### Superseded draft pull requests
 
-PRs [#4](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/4), [#5](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/5) and [#6](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/6) were drafts created on 2026-10-28 and stacked on the old preview branches (`feat/dashboard-ui` → `feat/database-foundation` → `feat/input-validation` → `feat/supabase-auth-foundation`). They were closed unmerged on 2026-12-02, so no action is outstanding. Their contents were superseded by PRs #15–#21, which are already merged into `dev`. Do not reopen or merge them; `main` would otherwise receive two competing histories.
+PRs [#4](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/4), [#5](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/5) and [#6](https://github.com/MuhammadArmanSaleem/pocket-sale-ai/pull/6) were drafts created on 2026-10-28 and stacked on the old preview branches (`feat/dashboard-ui` → `feat/database-foundation` → `feat/input-validation` → `feat/supabase-auth-foundation`). They were closed unmerged on 2026-12-02, so no action is outstanding. Their contents were superseded by PRs #15–#21, which are already merged into `dev`. Do not reopen or merge them.
 
 ## Done
 
@@ -49,38 +54,31 @@ The order migration is applied to the hosted development project as version `202
 
 Known behavioural limits of the shipped screens (client-side filtering, 50-record loads, UTC day bucketing) are listed under “Pending and not wired” in the [README](README.md#pending-and-not-wired).
 
-## Pull-request plan (target `main`)
+## Manual acceptance checklist (still pending)
 
-`main` is far behind `dev`, so the first runtime PR is large by necessity. Review it by area rather than commit-by-commit.
-
-1. **Open PR A — `feat/real-conversations` → `main`.** Carries everything merged into `dev` since `main` (accounts, catalogue, import, photos, support, admin), the two local dashboard commits and Milestone 1. Compare link: <https://github.com/MuhammadArmanSaleem/pocket-sale-ai/compare/main...feat/real-conversations?expand=1>.
-2. **Open PR B — `feat/draft-orders` → `main`.** Compare link: <https://github.com/MuhammadArmanSaleem/pocket-sale-ai/compare/main...feat/draft-orders?expand=1>. Until PR A merges, open it against `feat/real-conversations` (or as a draft) so the diff shows only Milestone 2; retarget to `main` immediately after PR A merges. Opening both against `main` at once also works, but PR B will then repeat PR A's commits and cannot be reviewed independently.
-3. **Merge A, then B.** B edits files A creates, so it cannot go first. Do not squash unrelated areas into one commit during review: the milestone commits already separate conversations from orders.
-4. **After both merge**, return to `dev`-targeted PRs and reconcile `main` with `dev` so the two histories do not diverge again (ADR-024).
-
-### Reviewer checklist
+The delivered build has passed automated checks but not a signed-in device review. Run this against a real deployment or local setup before calling the milestone accepted:
 
 - `npm ci`, then `npm run typecheck`, `npm run lint`, `npm test` (56), `npm run test:db` (184) and `npm run build`.
-- Confirm the hosted project is resumed and migrations through `20261103174917` are listed before accepting.
-- Confirm order tables are still empty and the sequence is `1001` uncalled.
+- Confirm the Supabase project is reachable and migrations through `20261103174917` are listed.
+- Confirm order tables are empty and the sequence is `1001` uncalled on a fresh setup.
 - Sign in as the provisioned owner: create a draft, confirm it, confirm stock moved once, then cancel a second draft and confirm stock did not move.
 - Repeat at mobile width and in Urdu; check that phone numbers and order numbers stay readable in RTL.
-- Verify no sample data, seed rows or simulated connected states were introduced.
+- Verify no sample data, seed rows or simulated connected states are present.
 
 ## Verification
 
-Last full run, 2026-11-03:
+CI runs typecheck, lint, unit tests, database checks and the build on every pull request and every push to `main`. Last `main` run, 2026-12-02 (`9467033`): pass.
+
+Last full local run, 2026-11-03:
 
 - `npm run typecheck`, `npm run lint`, `npm run build` — pass.
 - `npm test` — 56 passing.
 - `npm run test:db` — 184 checks passing; every migration applied in filename order to embedded PostgreSQL.
 - Hosted migration applied and inspected: columns, state/total constraints, `order_number_seq`, owner `SELECT` policies only, three RPCs executable by `authenticated` (not `anon`), direct `INSERT` denied, empty tables.
 
-Re-run these before opening PR A and again after rebasing PR B.
-
 ## Environment note (2026-12-03)
 
-The hosted Supabase project `qeqfptszpsipnxcjgsxb` answers its metadata API, but every SQL call currently fails with “Database is possibly not accessible at the moment”. This matches a free-tier project paused for inactivity (last recorded activity 2026-11-03). Resume it from the Supabase dashboard before acceptance testing; no schema change is expected from resuming. Until then, hosted sign-in and every database-backed page will fail.
+The previous maintainer's hosted Supabase project `qeqfptszpsipnxcjgsxb` answers its metadata API, but every SQL call currently fails with “Database is possibly not accessible at the moment”. This matches a free-tier project paused for inactivity (last recorded activity 2026-11-03). Resuming it does not change schema or data. A new maintainer does not need it: [HANDOVER.md](HANDOVER.md) creates a fresh project and applies all 16 migrations. Until a project is reachable, hosted sign-in and every database-backed page fail.
 
 ## Next milestone: follow-ups and notifications
 

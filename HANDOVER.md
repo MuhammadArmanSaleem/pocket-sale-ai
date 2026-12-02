@@ -2,7 +2,7 @@
 
 This is the entry point for a new maintainer who is cloning the repository and standing up their own infrastructure. It assumes no access to the previous Supabase or Vercel projects: everything below creates fresh services under your own accounts.
 
-Last updated: 2026-12-03, on the delivery branch `feat/draft-orders`. For what is implemented, what is not and the verification evidence, read [STATUS.md](STATUS.md). This guide is about getting productive, not about repeating the status document.
+Last updated: 2026-12-03, after the runtime delivery merged to `main` (`9467033`). For what is implemented, what is not and the verification evidence, read [STATUS.md](STATUS.md). This guide is about getting productive, not about repeating the status document.
 
 ## What the product is
 
@@ -14,7 +14,7 @@ PocketSales AI is a multi-tenant, bilingual (English/Urdu, LTR/RTL) seller dashb
 
 ## State of the repository
 
-- `main` receives the runtime through two stacked pull requests: `feat/real-conversations` (accounts, catalogue, admin, conversations) and `feat/draft-orders` (orders plus the documentation). If they are still open when you start, clone and switch to `feat/draft-orders`; both PRs must merge before `main` contains the application.
+- `main` and `dev` are at the same commit and both contain the full application. The runtime arrived through two stacked pull requests: #22 (accounts, catalogue, admin, conversations) and #23 (orders plus documentation), merged on 2026-12-02. Clone `main`; branch new work from `dev` and target `dev`.
 - `dev` is the integration branch. New work branches from `dev` and targets `dev`. `main` tracks what is fit to deploy.
 - The previous maintainer's hosted Supabase project belongs to them and may be paused. You do not need it. Create your own project as described below; no production data is stored in the old project (its order and conversation tables were left empty).
 
@@ -27,7 +27,7 @@ Prerequisites: Git, Node.js 22, npm, a Supabase account and (for deployment) a V
 ```sh
 git clone https://github.com/MuhammadArmanSaleem/pocket-sale-ai.git
 cd pocket-sale-ai
-git switch main        # or feat/draft-orders while the delivery PRs are open
+git switch main
 npm ci
 ```
 
@@ -155,7 +155,7 @@ Two smaller follow-ups that are already specified: password-reset/verification f
 ## Housekeeping
 
 - The repository is public under the previous maintainer's account. If it is going to be transferred or made private, arrange that before you start so your clone and CI keep working, and ask for admin access rather than working through forks.
-- `origin` carries merged leftover branches from the first delivery rounds. Once the two delivery PRs merge, delete the merged `feat/*`, `fix/*` and `docs/*` branches; keep `main` and `dev`. Never delete a branch with unmerged work.
+- `origin` still carries merged leftover branches from earlier delivery rounds. Delete the merged `feat/*`, `fix/*` and `docs/*` branches, including `feat/real-conversations` and `feat/draft-orders`; keep `main` and `dev`. Never delete a branch with unmerged work.
 - Rotate away from any credential you were given during handover. The previous Supabase project and its keys are not part of this setup and should not be reused.
 - Keep credentials in a password manager. They must not appear in Git history, issues, PR descriptions or chat.
 

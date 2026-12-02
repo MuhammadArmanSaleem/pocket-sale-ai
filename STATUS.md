@@ -2,7 +2,7 @@
 
 Snapshot: 2026-12-03, taken at `feat/draft-orders` `395c153`. All three delivery branches are pushed to `origin`; the working tree is clean apart from the untracked `.gemini/` folder. The last full verification ran on 2026-11-03 (see [Verification](#verification)); the documentation commit on top of `16dd202` changes Markdown only.
 
-This file records what exists, what does not, and how the work should reach `main`. It describes implementation, not proposals: anything listed as not done has no code path behind it.
+This file records what exists, what does not, and how the work should reach `main`. It describes implementation, not proposals: anything listed as not done has no code path behind it. A new maintainer starting from a clone should read [HANDOVER.md](HANDOVER.md) for fresh-infrastructure setup and the continuation plan.
 
 ## Where the code lives
 
